@@ -14,3 +14,12 @@ const propertyVideoSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const propertySchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: [true, "Property title is required."],
+      trim: true,
+      minlength: 5,
+      maxlength: 120,
+    },
