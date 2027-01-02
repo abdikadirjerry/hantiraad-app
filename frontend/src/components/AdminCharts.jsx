@@ -34,7 +34,7 @@ export default function AdminCharts({ stats, tr }) {
         </div>
       </div>
 
-      {/* Rent vs Sale Distribution */}
+      {/* Rent vs Sale Distribution */} 
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <h3 className="font-bold text-slate-800 mb-4">
           {tr("Saamiga Kiro vs. Iib", "Rent vs. Sale Distribution")}
