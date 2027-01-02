@@ -26,7 +26,7 @@ const userSchema = new mongoose.Schema(
       maxlength: 20,
       validate: {
         validator(value) {
-            // Legacy records could contain values accepted by the previous
+          // Legacy records could contain values accepted by the previous
           // route-level validator. Validate only new or explicitly modified
           // phone values so unrelated saves remain possible.
           if (
