@@ -2494,7 +2494,8 @@ export default function AgentDashboard() {
             aria-describedby="delete-property-description"
             className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl"
           >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
               <Trash2 className="h-7 w-7" />
             </div>
 
@@ -2550,3 +2551,4 @@ export default function AgentDashboard() {
     </DashboardLayout>
   );
 }
+
