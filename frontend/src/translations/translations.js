@@ -5,7 +5,7 @@ const translations = {
       inquiries: "Codsiyadayda",
       favorites: "Hantida aan keydsaday",
       agentPanel: "Xarunta Dilaalka",
-      adminPanel: "Xarunta Maamulka",
+      adminPanel: "Xarunta Maamulka", 
       profile: "Profile-kayga",
       logout: "Ka Bax",
       login: "Soo Gal",
