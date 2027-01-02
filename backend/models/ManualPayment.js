@@ -71,3 +71,8 @@ for (const operation of [
     throw new Error("Manual payments must be created or transitioned through validated document saves.");
   });
 }
+manualPaymentSchema.pre("deleteOne", { document: true, query: false }, function rejectPaymentDocumentDelete() {
+  throw Object.assign(new Error("Manual payments cannot be deleted through document methods."), {
+    code: "MANUAL_FINANCE_MUTATION_BLOCKED",
+  });
+});
