@@ -15,3 +15,5 @@ accountMembershipSchema.index({ userId: 1 }, { unique: true, partialFilterExpres
 accountMembershipSchema.index({ accountId: 1, normalizedEmail: 1 }, { unique: true, partialFilterExpression: { status: "invited" } });
 accountMembershipSchema.index({ accountId: 1, status: 1, expiresAt: 1 });
 accountMembershipSchema.index({ accountId: 1, role: 1 }, { unique: true, partialFilterExpression: { status: "active", role: "owner" } });
+
+module.exports = mongoose.model("AccountMembership", accountMembershipSchema);
