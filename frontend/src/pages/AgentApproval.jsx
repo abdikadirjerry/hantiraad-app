@@ -217,7 +217,8 @@ export default function AgentApproval() {
                   {t("agentApproval.dashboard")}
                 </button>
               ) : (
-                <button
+
+         <button
                   type="button"
                   onClick={refreshStatus}
                   disabled={loading}
