@@ -13,3 +13,9 @@ const inquirySchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+
+     agent: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
