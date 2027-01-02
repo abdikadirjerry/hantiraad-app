@@ -179,3 +179,67 @@ const propertySchema = new mongoose.Schema(
       default: "pending",
       index: true,
     },
+
+    // Property availability is independent of moderation.
+    availability: {
+      type: String,
+      enum: ["available", "rented", "sold"],
+      default: "available",
+      index: true,
+    },
+
+    rejectionReason: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "",
+    },
+  },
+  {
+    timestamps: true,
+  },
+);
+
+// Land can only be listed for sale and has no bedrooms or bathrooms.
+propertySchema.pre("validate", function () {
+  if (this.propertyCategory === "land" && this.listingType === "rent") {
+    this.invalidate(
+      "listingType",
+      "Land properties can only be listed for sale.",
+    );
+  }
+
+  if (this.propertyCategory === "land" && this.availability === "rented") {
+    this.invalidate(
+      "availability",
+      "Land properties cannot have rented availability.",
+    );
+  }
+
+  if (this.listingType === "sale" && this.availability === "rented") {
+    this.invalidate(
+      "availability",
+      "Sale properties cannot have rented availability.",
+    );
+  }
+
+  if (this.listingType === "rent" && this.availability === "sold") {
+    this.invalidate(
+      "availability",
+      "Rent properties cannot have sold availability.",
+    );
+  }
+
+  if (this.propertyCategory === "land") {
+    if (!this.specifications) {
+      this.specifications = {};
+    }
+
+    this.specifications.bedrooms = 0;
+    this.specifications.bathrooms = 0;
+  }
+
+  if (this.status !== "rejected") {
+    this.rejectionReason = "";
+  }
+});
