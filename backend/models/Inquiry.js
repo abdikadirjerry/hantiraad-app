@@ -33,3 +33,12 @@ const inquirySchema = new mongoose.Schema(
       trim: true,
       maxlength: 20,
     },
+
+      status: {
+      type: String,
+      enum: ["pending", "contacted", "closed"],
+      default: "pending",
+    },
+  },
+  { timestamps: true },
+);
