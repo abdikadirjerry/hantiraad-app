@@ -34,11 +34,7 @@ const app = express();
 // Default false prevents trusting spoofed X-Forwarded-For headers when not
 // running behind a reverse proxy. Permissive `true` is rejected so IP-based
 // rate limiting cannot be bypassed.
-const TRUST_PROXY_KEYWORDS = new Set([
-  "loopback",
-  "linklocal",
-  "uniquelocal",
-]);
+const TRUST_PROXY_KEYWORDS = new Set(["loopback", "linklocal", "uniquelocal"]);
 
 const normalizeProxyToken = (token) => {
   const lower = token.toLowerCase();
@@ -225,11 +221,13 @@ const handleError = (error, req, res, next) => {
 
   if (error.name === "CastError") {
     if (process.env.MANUAL_FINANCE_CAST_DIAGNOSTICS === "true") {
-      const safeField = (value) => typeof value === "string" && value.length > 0
-        ? value.slice(0, 128)
-        : "unknown";
+      const safeField = (value) =>
+        typeof value === "string" && value.length > 0
+          ? value.slice(0, 128)
+          : "unknown";
       const context = getManualFinanceDiagnosticContext(error);
-      const modelName = context?.modelName || error.modelName || error.model?.modelName;
+      const modelName =
+        context?.modelName || error.modelName || error.model?.modelName;
       const metadata = {
         code: "MONGOOSE_CAST_ERROR",
         path: safeField(error.path),
