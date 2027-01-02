@@ -20,33 +20,46 @@ function buildAccountOwnershipFilter(account) {
   const accountId = toObjectId(account._id);
   if (account.type === "personal" && account.ownerUserId) {
     const ownerUserId = toObjectId(account.ownerUserId);
-    return { $or: [
-      { accountId },
-      { accountId: mongoose.trusted({ $exists: false }), agent: ownerUserId },
-      { accountId: null, agent: ownerUserId },
-    ] };
+    return {
+      $or: [
+        { accountId },
+        { accountId: mongoose.trusted({ $exists: false }), agent: ownerUserId },
+        { accountId: null, agent: ownerUserId },
+      ],
+    };
   }
   return { accountId };
 }
 
 async function resolveAccountForProperty(property, { session = null } = {}) {
-  if (property?.accountId) return AgentAccount.findById(property.accountId).session(session).lean();
+  if (property?.accountId)
+    return AgentAccount.findById(property.accountId).session(session).lean();
   if (property?.agent) {
     const ownerUserId = property.agent._id || property.agent;
     if (mongoose.isValidObjectId(ownerUserId)) {
-      return AgentAccount.findOne({ type: "personal", ownerUserId }).session(session).lean();
+      return AgentAccount.findOne({ type: "personal", ownerUserId })
+        .session(session)
+        .lean();
     }
   }
   return null;
 }
 
-async function withAccountTransaction(accountId, work, { session = null, requireActiveAccount = true } = {}) {
+async function withAccountTransaction(
+  accountId,
+  work,
+  { session = null, requireActiveAccount = true } = {},
+) {
   const execute = async (activeSession) => {
     const query = requireActiveAccount
       ? { _id: toObjectId(accountId), status: "active" }
       : { _id: toObjectId(accountId) };
     const account = await AgentAccount.findOne(query).session(activeSession);
-    if (!account) throw new PropertyAccessError("ACCOUNT_INACTIVE", "This account is not active or could not be found.");
+    if (!account)
+      throw new PropertyAccessError(
+        "ACCOUNT_INACTIVE",
+        "This account is not active or could not be found.",
+      );
     return work({ session: activeSession, account });
   };
   if (session) return execute(session);
@@ -54,7 +67,9 @@ async function withAccountTransaction(accountId, work, { session = null, require
   const ownSession = await mongoose.startSession();
   try {
     let result;
-    await ownSession.withTransaction(async () => { result = await execute(ownSession); });
+    await ownSession.withTransaction(async () => {
+      result = await execute(ownSession);
+    });
     return result;
   } finally {
     await ownSession.endSession();
