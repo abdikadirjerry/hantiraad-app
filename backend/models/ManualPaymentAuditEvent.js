@@ -21,3 +21,9 @@ for (const operation of [
     throw new Error("Manual payment audit events are append-only.");
   });
 }
+
+manualPaymentAuditEventSchema.pre("deleteOne", { document: true, query: false }, function rejectAuditDocumentDelete() {
+  throw Object.assign(new Error("Manual payment audit events are append-only."), {
+    code: "MANUAL_FINANCE_MUTATION_BLOCKED",
+  });
+});
