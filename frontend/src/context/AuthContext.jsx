@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-
-import API, { AUTH_UNAUTHORIZED_EVENT } from "../api/axios";
+import API, { AUTH_UNAUTHORIZED_EVENT } from "../api/axios"; 
 import { runStartupSessionSync } from "../utils/authSession.js";
 import { AuthContext } from "./auth-context";
 
 function getStoredUser() {
   try {
     const savedUser = localStorage.getItem("user");
-    return savedUser ? JSON.parse(savedUser) : null;
+    return savedUser ? JSON.parse(savedUser) : null; 
   } catch (error) {
     console.error("Unable to read saved user:", error);
 
