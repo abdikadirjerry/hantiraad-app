@@ -45,3 +45,14 @@ manualPaymentSchema.pre("validate", function validateStatusMetadata() {
   if (this.status === "pending" && (hasVerification || hasRejection)) {
     this.invalidate("status", "Pending payments cannot have verification or rejection metadata.");
   }
+  if (this.status === "verified") {
+    if (!this.verifiedBy || !this.verifiedAt) this.invalidate("verifiedBy", "Verified payments require reviewer and timestamp.");
+    if (hasRejection) this.invalidate("rejectionReason", "Verified payments cannot have rejection metadata.");
+  }
+  if (this.status === "rejected") {
+    if (!this.rejectedBy || !this.rejectedAt || !this.rejectionReason?.trim()) {
+      this.invalidate("rejectedBy", "Rejected payments require reviewer, timestamp, and reason.");
+    }
+    if (hasVerification) this.invalidate("verifiedBy", "Rejected payments cannot have verification metadata.");
+  }
+});
