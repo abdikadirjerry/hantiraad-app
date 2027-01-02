@@ -121,7 +121,7 @@ export default function Favorites() {
           <div
             className="mx-auto max-w-2xl rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm sm:p-12"
             role="alert"
-          >
+          > 
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50">
               <AlertCircle className="h-8 w-8 text-red-500" />
             </div>
