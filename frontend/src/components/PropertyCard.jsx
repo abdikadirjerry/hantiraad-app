@@ -168,9 +168,9 @@ export default function PropertyCard({ property }) {
           <span className="truncate">
             {property.location?.district || t("propertyCard.locationUnknown")}
           </span>
-        </div>
+        </div> 
 
-        <div className="mb-4 flex items-center justify-between border-t border-slate-100 pt-4 text-xs font-medium text-slate-600">
+           <div className="mb-4 flex items-center justify-between border-t border-slate-100 pt-4 text-xs font-medium text-slate-600">
           {property.propertyCategory !== "land" ? (
             <>
               <span className="flex items-center gap-1.5">
@@ -216,3 +216,5 @@ export default function PropertyCard({ property }) {
     </article>
   );
 }
+
+     
