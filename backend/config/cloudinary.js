@@ -18,3 +18,15 @@ const upload = multer({
     fileSize: 5 * 1024 * 1024,
     files: 5,
   },
+   fileFilter: (req, file, callback) => {
+    if (!allowedMimeTypes.includes(file.mimetype)) {
+      const error = new Error("Only JPEG, PNG and WebP images are allowed.");
+
+      error.status = 400;
+
+      return callback(error);
+    }
+
+    return callback(null, true);
+  },
+});
