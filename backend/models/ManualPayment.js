@@ -38,3 +38,10 @@ manualPaymentSchema.index({ reference: 1 }, { unique: true, name: "manual_paymen
 manualPaymentSchema.index({ idempotencyKey: 1 }, { unique: true, name: "manual_payment_idempotency_unique" });
 manualPaymentSchema.index({ status: 1, paymentDate: -1, createdAt: -1 }, { name: "manual_payment_status_date_created" });
 manualPaymentSchema.index({ category: 1, status: 1, paymentDate: -1 }, { name: "manual_payment_category_status_date" });
+
+manualPaymentSchema.pre("validate", function validateStatusMetadata() {
+  const hasVerification = Boolean(this.verifiedBy || this.verifiedAt);
+  const hasRejection = Boolean(this.rejectedBy || this.rejectedAt || this.rejectionReason);
+  if (this.status === "pending" && (hasVerification || hasRejection)) {
+    this.invalidate("status", "Pending payments cannot have verification or rejection metadata.");
+  }
