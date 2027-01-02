@@ -7,7 +7,7 @@ import {
 } from "../utils/agentAccountContext.js";
 import { getApiErrorKey } from "../utils/localizedError.js";
 
-export function shouldLoadAgentAccountContexts(userRole) {
+export function shouldLoadAgentAccountContexts(userRole) { 
   return userRole === "agent";
 }
 
@@ -57,7 +57,7 @@ export function useAgentAccountContext({ enabled = true } = {}) {
   const setAccountData = useCallback((key, value, revision) => {
     dispatch({ type: "set-scoped-data", key, value, revision });
   }, []);
-
+   
   const reload = useCallback(async () => {
     const generation = ++requestGenerationRef.current;
     try {
