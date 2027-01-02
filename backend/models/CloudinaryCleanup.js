@@ -8,4 +8,14 @@ const cloudinaryCleanupSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
-    
+      publicIds: {
+      type: [String],
+      required: true,
+      validate: {
+        validator: (ids) =>
+          Array.isArray(ids) &&
+          ids.length > 0 &&
+          ids.every((id) => typeof id === "string" && id.trim().length > 0),
+        message: "At least one valid Cloudinary public ID is required.",
+      },
+    },
