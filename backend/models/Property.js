@@ -38,3 +38,21 @@ const propertySchema = new mongoose.Schema(
       min: [1, "Price must be greater than zero."],
       max: [100000000000, "Price is too large."],
     },
+
+     listingType: {
+      type: String,
+      enum: {
+        values: ["rent", "sale"],
+        message: "Listing type must be rent or sale.",
+      },
+      required: true,
+    },
+
+    propertyCategory: {
+      type: String,
+      enum: {
+        values: ["house", "land", "apartment"],
+        message: "Invalid property category.",
+      },
+      required: true,
+    },
