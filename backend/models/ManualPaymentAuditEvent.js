@@ -13,3 +13,11 @@ manualPaymentAuditEventSchema.index({ paymentId: 1, action: 1 }, { unique: true,
 manualPaymentAuditEventSchema.index({ paymentId: 1, createdAt: 1 }, { name: "manual_payment_audit_payment_created" });
 manualPaymentAuditEventSchema.index({ createdAt: -1 }, { name: "manual_payment_audit_created_desc" });
 
+for (const operation of [
+  "updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "findOneAndReplace",
+  "deleteOne", "deleteMany", "findOneAndDelete",
+]) {
+  manualPaymentAuditEventSchema.pre(operation, function rejectAuditMutation() {
+    throw new Error("Manual payment audit events are append-only.");
+  });
+}
