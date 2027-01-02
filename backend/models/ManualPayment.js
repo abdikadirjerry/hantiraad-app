@@ -62,3 +62,12 @@ manualPaymentSchema.pre("save", function requirePaymentValidation(options) {
     throw new Error("Manual payment saves must run status metadata validation.");
   }
 });
+
+for (const operation of [
+  "updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "findOneAndReplace",
+  "findOneAndDelete", "deleteOne", "deleteMany",
+]) {
+  manualPaymentSchema.pre(operation, function rejectPaymentQueryMutation() {
+    throw new Error("Manual payments must be created or transitioned through validated document saves.");
+  });
+}
