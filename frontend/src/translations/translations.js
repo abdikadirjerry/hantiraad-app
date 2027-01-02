@@ -1,6 +1,6 @@
 const translations = {
   so: {
-    navbar: { 
+    navbar: {
       properties: "Guryaha & Dhulka",
       inquiries: "Codsiyadayda",
       favorites: "Hantida aan keydsaday",
