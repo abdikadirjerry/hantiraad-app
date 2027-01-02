@@ -8,3 +8,13 @@ cloudinary.config({
 });
 const allowedMimeTypes = ["image/jpeg", "image/png", "image/webp"];
 const allowedPropertyMimeTypes = [...allowedMimeTypes, "application/pdf", "video/mp4", "video/quicktime"];
+
+const storage = multer.memoryStorage();
+
+const upload = multer({
+  storage,
+
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    files: 5,
+  },
