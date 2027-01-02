@@ -2,7 +2,7 @@ import API from "./axios.js";
 import {
   accountlessAgentRequestConfig,
   agentPropertyRequestConfig,
-} from "./agentProperties.js";
+} from "./agentProperties.js"; 
 
 export async function fetchAgentDashboardData({ role, accountId }) {
   const propertyConfig = agentPropertyRequestConfig(role, accountId);
