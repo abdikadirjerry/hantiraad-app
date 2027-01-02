@@ -22,7 +22,7 @@ export const formatUsdCents = (cents, language = "en") => {
   const prefix = parts.slice(0, integerIndex).map((part) => part.value).join("");
   const suffix = parts.slice(suffixStart).map((part) => part.value).join("");
   const groupedWhole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(whole);
-  return `${prefix}${groupedWhole}${decimal}${fraction}${suffix}`;
+  return `${prefix}${groupedWhole}${decimal}${fraction}${suffix}`; 
 };
 
 export const formatFinanceCount = (count, language = "en") => {
