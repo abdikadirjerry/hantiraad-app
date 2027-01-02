@@ -9,7 +9,9 @@ async function main() {
   for (const model of MODELS) {
     await model.createIndexes();
     const indexes = await verifyModelIndexes(model);
-    console.log(`Verified ${indexes.length} indexes on ${model.collection.collectionName}.`);
+    console.log(
+      `Verified ${indexes.length} indexes on ${model.collection.collectionName}.`,
+    );
   }
 }
 
