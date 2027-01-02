@@ -155,3 +155,27 @@ const propertySchema = new mongoose.Schema(
       },
       default: [],
     },
+
+    // One authenticated Cloudinary video per property.
+    video: {
+      type: propertyVideoSchema,
+      default: undefined,
+    },
+
+    // Account ownership is separate from the public contact in agent.
+    accountId: { type: mongoose.Schema.Types.ObjectId, ref: "AgentAccount", default: undefined, index: true },
+
+    agent: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+
+    // Administrative moderation status.
+    status: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending",
+      index: true,
+    },
