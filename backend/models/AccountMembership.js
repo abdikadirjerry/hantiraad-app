@@ -10,3 +10,8 @@ const accountMembershipSchema = new mongoose.Schema({
   acceptedAt: { type: Date, default: null },
   revokedAt: { type: Date, default: null },
 }, { timestamps: true });
+accountMembershipSchema.index({ accountId: 1, userId: 1 }, { unique: true, partialFilterExpression: { status: "active" } });
+accountMembershipSchema.index({ userId: 1 }, { unique: true, partialFilterExpression: { status: "active" } });
+accountMembershipSchema.index({ accountId: 1, normalizedEmail: 1 }, { unique: true, partialFilterExpression: { status: "invited" } });
+accountMembershipSchema.index({ accountId: 1, status: 1, expiresAt: 1 });
+accountMembershipSchema.index({ accountId: 1, role: 1 }, { unique: true, partialFilterExpression: { status: "active", role: "owner" } });
