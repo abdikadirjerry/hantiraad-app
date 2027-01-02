@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 const fs = require("fs");
 const path = require("path");
@@ -65,9 +64,7 @@ async function migrateAvailability() {
       );
 
       if (property.status !== "approved") {
-        throw new Error(
-          `Migration stopped: ${property._id} is not approved.`,
-        );
+        throw new Error(`Migration stopped: ${property._id} is not approved.`);
       }
 
       if (hasAvailability) {
@@ -109,9 +106,7 @@ async function migrateAvailability() {
 
     fs.mkdirSync(backupDirectory, { recursive: true });
 
-    const timestamp = new Date()
-      .toISOString()
-      .replace(/[:.]/g, "-");
+    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
 
     const backupPath = path.join(
       backupDirectory,
@@ -162,8 +157,7 @@ async function migrateAvailability() {
 
     const allAvailable = updatedProperties.every(
       (property) =>
-        property.status === "approved" &&
-        property.availability === "available",
+        property.status === "approved" && property.availability === "available",
     );
 
     if (!allAvailable) {
