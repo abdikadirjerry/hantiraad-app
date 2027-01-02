@@ -24,3 +24,14 @@ const cloudinaryCleanupSchema = new mongoose.Schema(
       enum: ["image", "raw", "video"],
       default: "image",
     },
+
+     deleteOnlyIfPropertyMissing: {
+      type: Boolean,
+      default: true,
+    },
+
+    attempts: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
