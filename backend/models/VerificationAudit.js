@@ -13,3 +13,5 @@ verificationAuditSchema.index({ accountId: 1, createdAt: -1 });
 for (const op of ["updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "deleteOne", "deleteMany", "findOneAndDelete"]) {
   verificationAuditSchema.pre(op, function rejectAuditMutation() { throw new Error("Verification audit is append-only."); });
 }
+
+module.exports = mongoose.model("VerificationAudit", verificationAuditSchema);
