@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import translations from "../translations/translations";
+import translations from "../translations/translations"; 
 import { LanguageContext } from "./language-context";
 
 const STORAGE_KEY = "hantiraad-language";
