@@ -9,7 +9,7 @@ const translations = {
       profile: "Profile-kayga",
       logout: "Ka Bax",
       login: "Soo Gal",
-      register: "Is-diiwaangeli",
+      register: "Is-diwaangali",
       homeAria: "HantiRaad — Bogga hore",
     },
     common: {
