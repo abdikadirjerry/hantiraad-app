@@ -3,10 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { MapPin, BedDouble, Bath, Maximize, Heart } from "lucide-react";
 
 import { useAuth } from "../context/useAuth";
-import { useFavorites } from "../context/useFavorites";
+import { useFavorites } from "../context/useFavorites"; 
 import { useLanguage } from "../context/useLanguage";
 import { getApiErrorMessage } from "../utils/localizedError";
-
+ 
 const DEFAULT_IMAGE =
   "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80";
 
