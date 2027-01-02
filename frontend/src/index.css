@@ -55,4 +55,33 @@ select {
   font: inherit;
 }
 
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
 
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgb(185 154 104 / 55%);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: #FFFFFF;
+  background: #17243A;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.property-map {
+  height: 22rem;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: #e9edf2;
+}
