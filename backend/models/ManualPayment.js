@@ -33,3 +33,8 @@ const manualPaymentSchema = new mongoose.Schema({
   idempotencyKey: { type: String, required: true, immutable: true, minlength: 8, maxlength: 128 },
   requestHash: { type: String, required: true, immutable: true, minlength: 64, maxlength: 64, select: false },
 }, { timestamps: true });
+
+manualPaymentSchema.index({ reference: 1 }, { unique: true, name: "manual_payment_reference_unique" });
+manualPaymentSchema.index({ idempotencyKey: 1 }, { unique: true, name: "manual_payment_idempotency_unique" });
+manualPaymentSchema.index({ status: 1, paymentDate: -1, createdAt: -1 }, { name: "manual_payment_status_date_created" });
+manualPaymentSchema.index({ category: 1, status: 1, paymentDate: -1 }, { name: "manual_payment_category_status_date" });
