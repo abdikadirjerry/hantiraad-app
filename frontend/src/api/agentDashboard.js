@@ -13,7 +13,8 @@ export async function fetchAgentDashboardData({ role, accountId }) {
       ? API.get("/properties/agent/dashboard/metrics", propertyConfig).catch(() => null)
       : Promise.resolve(null),
   ];
-  const [propertiesResponse, inquiriesResponse, metricsResponse] = await Promise.all(requests);
+
+    const [propertiesResponse, inquiriesResponse, metricsResponse] = await Promise.all(requests);
 
   return {
     properties: propertiesResponse.data,
