@@ -9,7 +9,7 @@ import {
   Pie,
   Cell,
   Legend,
-} from "recharts";
+} from "recharts"; 
 
 const COLORS = ["#047857", "#D97706"];
 
@@ -39,8 +39,7 @@ export default function AdminCharts({ stats, tr }) {
         <h3 className="font-bold text-slate-800 mb-4">
           {tr("Saamiga Kiro vs. Iib", "Rent vs. Sale Distribution")}
         </h3>
-
-        <div className="h-72">
+              <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -66,3 +65,5 @@ export default function AdminCharts({ stats, tr }) {
     </div>
   );
 }
+
+  
