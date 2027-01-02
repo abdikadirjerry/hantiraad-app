@@ -42,3 +42,8 @@ const inquirySchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// Database indexes
+inquirySchema.index({ agent: 1, createdAt: -1 });
+inquirySchema.index({ user: 1, createdAt: -1 });
+inquirySchema.index({ createdAt: -1 });
