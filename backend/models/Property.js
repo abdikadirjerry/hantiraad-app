@@ -23,3 +23,18 @@ const propertySchema = new mongoose.Schema(
       minlength: 5,
       maxlength: 120,
     },
+
+     description: {
+      type: String,
+      required: [true, "Property description is required."],
+      trim: true,
+      minlength: 15,
+      maxlength: 5000,
+    },
+
+    price: {
+      type: Number,
+      required: [true, "Property price is required."],
+      min: [1, "Price must be greater than zero."],
+      max: [100000000000, "Price is too large."],
+    },
