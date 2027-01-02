@@ -24,12 +24,16 @@ function emit(stage, outcome, detail = {}) {
 }
 
 function typeMetadata(value, prefix) {
-  const constructorName = value != null && typeof value === "object"
-    ? value.constructor?.name || "unknown"
-    : "none";
-  const bsonType = value != null && typeof value === "object" && typeof value._bsontype === "string"
-    ? value._bsontype
-    : "none";
+  const constructorName =
+    value != null && typeof value === "object"
+      ? value.constructor?.name || "unknown"
+      : "none";
+  const bsonType =
+    value != null &&
+    typeof value === "object" &&
+    typeof value._bsontype === "string"
+      ? value._bsontype
+      : "none";
   return {
     [`${prefix}JsType`]: typeof value,
     [`${prefix}Constructor`]: constructorName,
@@ -39,7 +43,11 @@ function typeMetadata(value, prefix) {
 
 function createReservationTrace({ model, session, logger = emit }) {
   const safeLogger = (...args) => {
-    try { logger(...args); } catch { /* Diagnostics must not affect the query. */ }
+    try {
+      logger(...args);
+    } catch {
+      /* Diagnostics must not affect the query. */
+    }
   };
   const trace = {
     modelName: LEDGER_MODEL_NAME,
@@ -111,7 +119,9 @@ function reportQueryExecution(trace, outcome) {
 
 function binaryBytes(binary) {
   if (!binary || !Buffer.isBuffer(binary.buffer)) return null;
-  const length = Number.isInteger(binary.position) ? binary.position : binary.buffer.length;
+  const length = Number.isInteger(binary.position)
+    ? binary.position
+    : binary.buffer.length;
   return binary.buffer.subarray(0, length);
 }
 
@@ -119,17 +129,22 @@ function sameSessionId(expected, actual) {
   if (expected === actual) return expected != null;
   const expectedBytes = binaryBytes(expected?.id);
   const actualBytes = binaryBytes(actual?.id);
-  return Boolean(expectedBytes && actualBytes && expectedBytes.equals(actualBytes));
+  return Boolean(
+    expectedBytes && actualBytes && expectedBytes.equals(actualBytes),
+  );
 }
 
 function matchingReservationTrace(event) {
   const command = event?.command;
-  if (event?.commandName !== "update" || typeof command?.update !== "string") return null;
+  if (event?.commandName !== "update" || typeof command?.update !== "string")
+    return null;
 
   for (const trace of ACTIVE_RESERVATIONS) {
-    if (trace.active
-      && command.update === trace.collectionName
-      && sameSessionId(trace.sessionId, command.lsid)) {
+    if (
+      trace.active &&
+      command.update === trace.collectionName &&
+      sameSessionId(trace.sessionId, command.lsid)
+    ) {
       return trace;
     }
   }
@@ -142,25 +157,33 @@ function handleManualFinanceCommandEvent(event) {
     if (!trace) return;
     trace.dispatchOccurred = true;
     trace.requestIds.add(event.requestId);
-    trace.logger("mongodb-driver-dispatch", "occurred", { driverDispatchOccurred: true });
+    trace.logger("mongodb-driver-dispatch", "occurred", {
+      driverDispatchOccurred: true,
+    });
     return;
   }
 
-  if (event?.name !== "commandSucceeded" && event?.name !== "commandFailed") return;
+  if (event?.name !== "commandSucceeded" && event?.name !== "commandFailed")
+    return;
   if (event.commandName !== "update") return;
 
   for (const trace of ACTIVE_RESERVATIONS) {
     if (!trace.active || !trace.requestIds.has(event.requestId)) continue;
     trace.requestIds.delete(event.requestId);
-    trace.logger("mongodb-driver-server-response", event.name === "commandSucceeded" ? "succeeded" : "failed", {
-      driverDispatchOccurred: true,
-    });
+    trace.logger(
+      "mongodb-driver-server-response",
+      event.name === "commandSucceeded" ? "succeeded" : "failed",
+      {
+        driverDispatchOccurred: true,
+      },
+    );
     return;
   }
 }
 
 function installManualFinanceCommandMonitoring(client) {
-  if (!diagnosticsEnabled() || !client || MONITORED_CLIENTS.has(client)) return false;
+  if (!diagnosticsEnabled() || !client || MONITORED_CLIENTS.has(client))
+    return false;
   MONITORED_CLIENTS.add(client);
   client.on("commandStarted", handleManualFinanceCommandEvent);
   client.on("commandSucceeded", handleManualFinanceCommandEvent);
@@ -189,7 +212,8 @@ async function withManualFinanceLedgerDiagnosticContext(operation, run) {
   }
 }
 
-const getManualFinanceDiagnosticContext = (error) => CONTEXTS.get(error) || null;
+const getManualFinanceDiagnosticContext = (error) =>
+  CONTEXTS.get(error) || null;
 
 module.exports = {
   beginManualFinanceReservationTrace,
