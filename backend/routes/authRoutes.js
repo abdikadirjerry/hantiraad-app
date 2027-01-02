@@ -49,7 +49,8 @@ const passwordChangeLimiter = rateLimit({
   skipSuccessfulRequests: true,
   keyGenerator: (req) => String(req.user._id),
   message: {
-    message: "Too many failed password attempts. Please try again in 15 minutes.",
+    message:
+      "Too many failed password attempts. Please try again in 15 minutes.",
   },
 });
 
@@ -98,25 +99,29 @@ router.post("/register", registerLimiter, async (req, res, next) => {
 
     if (typeof name !== "string" || name.trim().length < 3) {
       return res.status(400).json({
-        code: "VALIDATION_ERROR", message: "Name must contain at least 3 characters.",
+        code: "VALIDATION_ERROR",
+        message: "Name must contain at least 3 characters.",
       });
     }
 
     if (name.trim().length > 80) {
       return res.status(400).json({
-        code: "VALIDATION_ERROR", message: "Name cannot exceed 80 characters.",
+        code: "VALIDATION_ERROR",
+        message: "Name cannot exceed 80 characters.",
       });
     }
 
     if (!validateEmail(email)) {
       return res.status(400).json({
-        code: "INVALID_EMAIL", message: "Please provide a valid email address.",
+        code: "INVALID_EMAIL",
+        message: "Please provide a valid email address.",
       });
     }
 
     if (!isValidPhone(phone)) {
       return res.status(400).json({
-        code: "INVALID_PHONE", message: "Please provide a valid phone number.",
+        code: "INVALID_PHONE",
+        message: "Please provide a valid phone number.",
       });
     }
 
@@ -126,13 +131,15 @@ router.post("/register", registerLimiter, async (req, res, next) => {
       password.length > 128
     ) {
       return res.status(400).json({
-        code: "VALIDATION_ERROR", message: "Password must contain between 8 and 128 characters.",
+        code: "VALIDATION_ERROR",
+        message: "Password must contain between 8 and 128 characters.",
       });
     }
 
     if (!isWithinBcryptByteLimit(password)) {
       return res.status(400).json({
-        code: "VALIDATION_ERROR", message: `Password cannot exceed ${MAX_PASSWORD_BYTES} bytes.`,
+        code: "VALIDATION_ERROR",
+        message: `Password cannot exceed ${MAX_PASSWORD_BYTES} bytes.`,
       });
     }
 
@@ -140,7 +147,8 @@ router.post("/register", registerLimiter, async (req, res, next) => {
 
     if (existingUser) {
       return res.status(409).json({
-        code: "EMAIL_ALREADY_EXISTS", message: "An account with this email already exists.",
+        code: "EMAIL_ALREADY_EXISTS",
+        message: "An account with this email already exists.",
       });
     }
 
@@ -165,7 +173,8 @@ router.post("/register", registerLimiter, async (req, res, next) => {
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
-        code: "EMAIL_ALREADY_EXISTS", message: "An account with this email already exists.",
+        code: "EMAIL_ALREADY_EXISTS",
+        message: "An account with this email already exists.",
       });
     }
 
@@ -181,7 +190,8 @@ router.post("/login", loginLimiter, async (req, res, next) => {
 
     if (!validateEmail(email) || typeof password !== "string") {
       return res.status(400).json({
-        code: "VALIDATION_ERROR", message: "Please provide a valid email and password.",
+        code: "VALIDATION_ERROR",
+        message: "Please provide a valid email and password.",
       });
     }
 
@@ -191,13 +201,15 @@ router.post("/login", loginLimiter, async (req, res, next) => {
 
     if (!user || !passwordMatches) {
       return res.status(401).json({
-        code: "INVALID_CREDENTIALS", message: "Invalid email or password.",
+        code: "INVALID_CREDENTIALS",
+        message: "Invalid email or password.",
       });
     }
 
     if (!user.isActive) {
       return res.status(403).json({
-        code: "ACCOUNT_DEACTIVATED", message: "Your account has been deactivated.",
+        code: "ACCOUNT_DEACTIVATED",
+        message: "Your account has been deactivated.",
       });
     }
 
@@ -227,7 +239,8 @@ router.put("/me", protect, async (req, res, next) => {
 
     if (hasInvalidField || submittedFields.length === 0) {
       return res.status(400).json({
-        code: "FORBIDDEN", message: "Only name and phone can be updated.",
+        code: "FORBIDDEN",
+        message: "Only name and phone can be updated.",
       });
     }
 
@@ -240,7 +253,8 @@ router.put("/me", protect, async (req, res, next) => {
         name.trim().length > 80
       ) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "Name must contain between 3 and 80 characters.",
+          code: "VALIDATION_ERROR",
+          message: "Name must contain between 3 and 80 characters.",
         });
       }
 
@@ -252,7 +266,8 @@ router.put("/me", protect, async (req, res, next) => {
 
       if (!isValidPhone(phone)) {
         return res.status(400).json({
-          code: "INVALID_PHONE", message: "Please provide a valid phone number.",
+          code: "INVALID_PHONE",
+          message: "Please provide a valid phone number.",
         });
       }
 
@@ -284,19 +299,22 @@ router.patch(
         typeof newPassword !== "string"
       ) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "Current password and new password are required.",
+          code: "VALIDATION_ERROR",
+          message: "Current password and new password are required.",
         });
       }
 
       if (newPassword.length < 8 || newPassword.length > 128) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "New password must contain between 8 and 128 characters.",
+          code: "VALIDATION_ERROR",
+          message: "New password must contain between 8 and 128 characters.",
         });
       }
 
       if (!isWithinBcryptByteLimit(newPassword)) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: `New password cannot exceed ${MAX_PASSWORD_BYTES} bytes.`,
+          code: "VALIDATION_ERROR",
+          message: `New password cannot exceed ${MAX_PASSWORD_BYTES} bytes.`,
         });
       }
 
@@ -304,7 +322,8 @@ router.patch(
 
       if (!user) {
         return res.status(404).json({
-          code: "NOT_FOUND", message: "User not found.",
+          code: "NOT_FOUND",
+          message: "User not found.",
         });
       }
 
@@ -315,7 +334,8 @@ router.patch(
 
       if (!passwordMatches) {
         return res.status(400).json({
-          code: "CURRENT_PASSWORD_INVALID", message: "Current password is incorrect.",
+          code: "CURRENT_PASSWORD_INVALID",
+          message: "Current password is incorrect.",
         });
       }
 
@@ -323,7 +343,8 @@ router.patch(
 
       if (samePassword) {
         return res.status(400).json({
-          code: "PASSWORD_UNCHANGED", message: "New password must be different from the current password.",
+          code: "PASSWORD_UNCHANGED",
+          message: "New password must be different from the current password.",
         });
       }
 
@@ -364,17 +385,38 @@ router.get("/users", protect, authorize("admin"), async (req, res, next) => {
     const role = req.query.role;
     const status = req.query.status;
     const search = req.query.search;
-    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
-      return res.status(400).json({ code: "VALIDATION_ERROR", message: "Page must be positive and limit must be between 1 and 100." });
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      return res.status(400).json({
+        code: "VALIDATION_ERROR",
+        message: "Page must be positive and limit must be between 1 and 100.",
+      });
     }
     if (role && !["admin", "agent", "user"].includes(role)) {
-      return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid user role filter." });
+      return res.status(400).json({
+        code: "VALIDATION_ERROR",
+        message: "Invalid user role filter.",
+      });
     }
     if (status && !["active", "inactive"].includes(status)) {
-      return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid user status filter." });
+      return res.status(400).json({
+        code: "VALIDATION_ERROR",
+        message: "Invalid user status filter.",
+      });
     }
-    if (search !== undefined && (typeof search !== "string" || search.length > 100)) {
-      return res.status(400).json({ code: "VALIDATION_ERROR", message: "Search must be 100 characters or fewer." });
+    if (
+      search !== undefined &&
+      (typeof search !== "string" || search.length > 100)
+    ) {
+      return res.status(400).json({
+        code: "VALIDATION_ERROR",
+        message: "Search must be 100 characters or fewer.",
+      });
     }
     const filter = {};
     if (role) filter.role = role;
@@ -382,18 +424,31 @@ router.get("/users", protect, authorize("admin"), async (req, res, next) => {
     if (search?.trim()) {
       const safe = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const searchPattern = mongoose.trusted({ $regex: safe, $options: "i" });
-      filter.$or = ["name", "email", "phone"].map((field) => ({ [field]: searchPattern }));
+      filter.$or = ["name", "email", "phone"].map((field) => ({
+        [field]: searchPattern,
+      }));
     }
-    const [users, total, activeTotal] = await Promise.all([User.find(filter)
-      .select(
-        "_id name email phone role isActive agentApprovalStatus createdAt",
-      )
-      .sort({ createdAt: -1, _id: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean(), User.countDocuments(filter), User.countDocuments({ isActive: true })]);
+    const [users, total, activeTotal] = await Promise.all([
+      User.find(filter)
+        .select(
+          "_id name email phone role isActive agentApprovalStatus createdAt",
+        )
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      User.countDocuments(filter),
+      User.countDocuments({ isActive: true }),
+    ]);
 
-    return res.json({ users, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }, summary: { activeUsers: activeTotal, inactiveUsers: await User.countDocuments({ isActive: false }) } });
+    return res.json({
+      users,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      summary: {
+        activeUsers: activeTotal,
+        inactiveUsers: await User.countDocuments({ isActive: false }),
+      },
+    });
   } catch (error) {
     return next(error);
   }
@@ -411,13 +466,15 @@ router.patch(
 
       if (!isValidObjectId(id)) {
         return res.status(400).json({
-          code: "INVALID_ID", message: "Invalid user ID.",
+          code: "INVALID_ID",
+          message: "Invalid user ID.",
         });
       }
 
       if (!["approved", "rejected"].includes(status)) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "Status must be either approved or rejected.",
+          code: "VALIDATION_ERROR",
+          message: "Status must be either approved or rejected.",
         });
       }
 
@@ -425,19 +482,22 @@ router.patch(
 
       if (!targetUser) {
         return res.status(404).json({
-          code: "NOT_FOUND", message: "User not found.",
+          code: "NOT_FOUND",
+          message: "User not found.",
         });
       }
 
       if (targetUser.role !== "agent") {
         return res.status(400).json({
-          code: "FORBIDDEN", message: "Only Agent accounts can receive approval decisions.",
+          code: "FORBIDDEN",
+          message: "Only Agent accounts can receive approval decisions.",
         });
       }
 
       if (targetUser.agentApprovalStatus !== "pending") {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "This Agent application is not pending approval.",
+          code: "VALIDATION_ERROR",
+          message: "This Agent application is not pending approval.",
         });
       }
 
@@ -469,13 +529,15 @@ router.patch(
 
       if (!isValidObjectId(id)) {
         return res.status(400).json({
-          code: "INVALID_ID", message: "Invalid user ID.",
+          code: "INVALID_ID",
+          message: "Invalid user ID.",
         });
       }
 
       if (typeof isActive !== "boolean") {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "isActive must be a boolean value.",
+          code: "VALIDATION_ERROR",
+          message: "isActive must be a boolean value.",
         });
       }
 
@@ -483,13 +545,15 @@ router.patch(
 
       if (!targetUser) {
         return res.status(404).json({
-          code: "NOT_FOUND", message: "User not found.",
+          code: "NOT_FOUND",
+          message: "User not found.",
         });
       }
 
       if (!isActive && targetUser._id.toString() === req.user._id.toString()) {
         return res.status(400).json({
-          code: "FORBIDDEN", message: "You cannot deactivate your own account.",
+          code: "FORBIDDEN",
+          message: "You cannot deactivate your own account.",
         });
       }
 
@@ -501,7 +565,8 @@ router.patch(
 
         if (activeAdminCount <= 1) {
           return res.status(400).json({
-            code: "TOKEN_INVALID", message: "The last active administrator cannot be deactivated.",
+            code: "TOKEN_INVALID",
+            message: "The last active administrator cannot be deactivated.",
           });
         }
       }
