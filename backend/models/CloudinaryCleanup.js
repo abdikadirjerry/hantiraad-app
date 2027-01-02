@@ -58,3 +58,14 @@ const cloudinaryCleanupSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+// Mongoose 9: synchronous validation middleware.
+// Existing deletion jobs retain the default true behavior.
+cloudinaryCleanupSchema.pre("validate", function validateCleanupJob() {
+  if (this.deleteOnlyIfPropertyMissing && !this.propertyId) {
+    this.invalidate(
+      "propertyId",
+      "A property ID is required for property deletion cleanup jobs.",
+    );
+  }
+});
