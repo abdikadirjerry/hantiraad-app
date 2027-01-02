@@ -9,7 +9,10 @@ const { protect, authorize } = require("../middleware/authMiddleware");
 const { cloudinary, propertyUpload } = require("../config/cloudinary");
 const CloudinaryCleanup = require("../models/CloudinaryCleanup");
 const { isValidObjectId } = require("../utils/validators");
-const { resolveAccountContext, AccountAccessError } = require("../services/agentAccountService");
+const {
+  resolveAccountContext,
+  AccountAccessError,
+} = require("../services/agentAccountService");
 const {
   PropertyAccessError,
   buildAccountOwnershipFilter,
@@ -20,23 +23,39 @@ const {
 
 const router = express.Router();
 
-const requestedAccountId = (req) => req.get("x-agent-account-id") || req.query.accountId || req.body?.accountId;
+const requestedAccountId = (req) =>
+  req.get("x-agent-account-id") || req.query.accountId || req.body?.accountId;
 const resolvePropertyAccount = async (req, res, next) => {
   if (req.user.role === "admin") return next();
   try {
-    req.accountContext = await resolveAccountContext(req.user, requestedAccountId(req), "property");
+    req.accountContext = await resolveAccountContext(
+      req.user,
+      requestedAccountId(req),
+      "property",
+    );
     return next();
   } catch (error) {
-    if (error instanceof AccountAccessError) return res.status(error.status).json({ code: error.code, message: error.message });
+    if (error instanceof AccountAccessError)
+      return res
+        .status(error.status)
+        .json({ code: error.code, message: error.message });
     return next(error);
   }
 };
 const authorizePropertyAccount = async (req, property) => {
   if (req.user.role === "admin") return true;
-  const context = await resolveAccountContext(req.user, requestedAccountId(req), "property");
+  const context = await resolveAccountContext(
+    req.user,
+    requestedAccountId(req),
+    "property",
+  );
   if (property.accountId) {
-    if (String(property.accountId) !== String(context.account._id)) return false;
-  } else if (context.account.type !== "personal" || String(property.agent) !== String(req.user._id)) {
+    if (String(property.accountId) !== String(context.account._id))
+      return false;
+  } else if (
+    context.account.type !== "personal" ||
+    String(property.agent) !== String(req.user._id)
+  ) {
     return false;
   }
   req.accountContext = context;
@@ -100,13 +119,17 @@ const propertyPriceSummaryGroup = {
     $sum: { $cond: [{ $eq: ["$listingType", "sale"] }, 1, 0] },
   },
   totalSalePrice: {
-    $sum: { $cond: [{ $eq: ["$listingType", "sale"] }, validPriceExpression, 0] },
+    $sum: {
+      $cond: [{ $eq: ["$listingType", "sale"] }, validPriceExpression, 0],
+    },
   },
   totalRentProperties: {
     $sum: { $cond: [{ $eq: ["$listingType", "rent"] }, 1, 0] },
   },
   totalMonthlyRentPrice: {
-    $sum: { $cond: [{ $eq: ["$listingType", "rent"] }, validPriceExpression, 0] },
+    $sum: {
+      $cond: [{ $eq: ["$listingType", "rent"] }, validPriceExpression, 0],
+    },
   },
 };
 
@@ -197,14 +220,26 @@ const uploadToCloudinary = (buffer) =>
   });
 
 const cleanDisplayFilename = (filename) => {
-  const base = path.basename(String(filename || "document").replace(/\\/g, "/"));
-  const safe = base.replace(/[\u0000-\u001f\u007f]/g, "_").trim().slice(0, 180);
+  const base = path.basename(
+    String(filename || "document").replace(/\\/g, "/"),
+  );
+  const safe = base
+    .replace(/[\u0000-\u001f\u007f]/g, "_")
+    .trim()
+    .slice(0, 180);
   return safe || "document";
 };
 
 const propertyResponse = (property) => {
   const value = property.toObject ? property.toObject() : { ...property };
-  value.documents = (value.documents || []).map(({ documentId, filename, mimeType, size }) => ({ documentId, filename, mimeType, size }));
+  value.documents = (value.documents || []).map(
+    ({ documentId, filename, mimeType, size }) => ({
+      documentId,
+      filename,
+      mimeType,
+      size,
+    }),
+  );
   if (value.video) {
     const { videoId, filename, mimeType, size } = value.video;
     value.video = { videoId, filename, mimeType, size };
@@ -214,77 +249,130 @@ const propertyResponse = (property) => {
 
 const isValidDocumentSignature = (buffer, mimeType) => {
   if (!Buffer.isBuffer(buffer)) return false;
-  if (mimeType === "application/pdf") return buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-";
-  if (mimeType === "image/jpeg") return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-  if (mimeType === "image/png") return buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  if (mimeType === "application/pdf")
+    return (
+      buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-"
+    );
+  if (mimeType === "image/jpeg")
+    return (
+      buffer.length >= 3 &&
+      buffer[0] === 0xff &&
+      buffer[1] === 0xd8 &&
+      buffer[2] === 0xff
+    );
+  if (mimeType === "image/png")
+    return (
+      buffer.length >= 8 &&
+      buffer
+        .subarray(0, 8)
+        .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+    );
   return false;
 };
 
-const uploadPrivateDocument = (file) => new Promise((resolve, reject) => {
-  const storageId = `hantiraad_private_documents/${randomUUID()}`;
-  const stream = cloudinary.uploader.upload_stream({
-    resource_type: "raw",
-    type: "authenticated",
-    public_id: storageId,
-    overwrite: false,
-  }, (error, result) => {
-    if (error) return reject(error);
-    if (!result?.public_id) return reject(new Error("Cloudinary returned an invalid private document result."));
-    resolve({
-      documentId: randomUUID(),
-      storageId: result.public_id,
-      filename: cleanDisplayFilename(file.originalname),
-      mimeType: file.mimetype,
-      size: file.size,
-    });
+const uploadPrivateDocument = (file) =>
+  new Promise((resolve, reject) => {
+    const storageId = `hantiraad_private_documents/${randomUUID()}`;
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        resource_type: "raw",
+        type: "authenticated",
+        public_id: storageId,
+        overwrite: false,
+      },
+      (error, result) => {
+        if (error) return reject(error);
+        if (!result?.public_id)
+          return reject(
+            new Error(
+              "Cloudinary returned an invalid private document result.",
+            ),
+          );
+        resolve({
+          documentId: randomUUID(),
+          storageId: result.public_id,
+          filename: cleanDisplayFilename(file.originalname),
+          mimeType: file.mimetype,
+          size: file.size,
+        });
+      },
+    );
+    stream.on("error", reject);
+    stream.end(file.buffer);
   });
-  stream.on("error", reject);
-  stream.end(file.buffer);
-});
 
 const deletePrivateDocuments = async (storageIds = []) => {
-  const results = await Promise.allSettled([...new Set(storageIds)].map((storageId) =>
-    cloudinary.uploader.destroy(storageId, { resource_type: "raw", type: "authenticated", invalidate: true }),
-  ));
-  const failures = results.filter((result) => result.status === "rejected" || !["ok", "not found"].includes(result.value?.result));
-  if (failures.length) throw new Error("One or more private documents could not be deleted from storage.");
+  const results = await Promise.allSettled(
+    [...new Set(storageIds)].map((storageId) =>
+      cloudinary.uploader.destroy(storageId, {
+        resource_type: "raw",
+        type: "authenticated",
+        invalidate: true,
+      }),
+    ),
+  );
+  const failures = results.filter(
+    (result) =>
+      result.status === "rejected" ||
+      !["ok", "not found"].includes(result.value?.result),
+  );
+  if (failures.length)
+    throw new Error(
+      "One or more private documents could not be deleted from storage.",
+    );
 };
 
-const validateDocuments = (files) => files.every((file) =>
-  file.size <= MAX_DOCUMENT_SIZE && isValidDocumentSignature(file.buffer, file.mimetype),
-);
+const validateDocuments = (files) =>
+  files.every(
+    (file) =>
+      file.size <= MAX_DOCUMENT_SIZE &&
+      isValidDocumentSignature(file.buffer, file.mimetype),
+  );
 
 const isValidMp4Signature = (buffer, mimeType) => {
   if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
   const hasFtypBox = buffer.toString("ascii", 4, 8) === "ftyp";
-  if (mimeType === "video/mp4") return hasFtypBox && buffer.toString("ascii", 8, 12) !== "qt  ";
-  return mimeType === "video/quicktime" && hasFtypBox && buffer.toString("ascii", 8, 12) === "qt  ";
+  if (mimeType === "video/mp4")
+    return hasFtypBox && buffer.toString("ascii", 8, 12) !== "qt  ";
+  return (
+    mimeType === "video/quicktime" &&
+    hasFtypBox &&
+    buffer.toString("ascii", 8, 12) === "qt  "
+  );
 };
 
-const uploadPrivateVideo = (file) => new Promise((resolve, reject) => {
-  const storageId = `hantiraad_private_videos/${randomUUID()}`;
-  const stream = cloudinary.uploader.upload_stream({
-    resource_type: "video",
-    type: "authenticated",
-    public_id: storageId,
-    overwrite: false,
-  }, (error, result) => {
-    if (error) return reject(error);
-    if (!result?.public_id) return reject(new Error("Cloudinary returned an invalid private video result."));
-    resolve({
-      videoId: randomUUID(),
-      storageId: result.public_id,
-      filename: cleanDisplayFilename(file.originalname),
-      mimeType: file.mimetype,
-      size: file.size,
-    });
+const uploadPrivateVideo = (file) =>
+  new Promise((resolve, reject) => {
+    const storageId = `hantiraad_private_videos/${randomUUID()}`;
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        resource_type: "video",
+        type: "authenticated",
+        public_id: storageId,
+        overwrite: false,
+      },
+      (error, result) => {
+        if (error) return reject(error);
+        if (!result?.public_id)
+          return reject(
+            new Error("Cloudinary returned an invalid private video result."),
+          );
+        resolve({
+          videoId: randomUUID(),
+          storageId: result.public_id,
+          filename: cleanDisplayFilename(file.originalname),
+          mimeType: file.mimetype,
+          size: file.size,
+        });
+      },
+    );
+    stream.on("error", reject);
+    stream.end(file.buffer);
   });
-  stream.on("error", reject);
-  stream.end(file.buffer);
-});
 
 const validateVideoFile = (file) =>
-  file.size <= MAX_VIDEO_SIZE && isValidMp4Signature(file.buffer, file.mimetype);
+  file.size <= MAX_VIDEO_SIZE &&
+  isValidMp4Signature(file.buffer, file.mimetype);
 
 const deletePrivateVideo = async (storageId) => {
   const result = await cloudinary.uploader.destroy(storageId, {
@@ -293,7 +381,9 @@ const deletePrivateVideo = async (storageId) => {
     invalidate: true,
   });
   if (!["ok", "not found"].includes(result?.result)) {
-    throw new Error("The private property video could not be deleted from storage.");
+    throw new Error(
+      "The private property video could not be deleted from storage.",
+    );
   }
 };
 
@@ -314,17 +404,31 @@ const createVideoAccessUrl = (video) => {
 const authorizeDocumentProperty = async (req, res, next) => {
   try {
     if (!validateObjectId(req.params.propertyId)) {
-      return res.status(400).json({ code: "INVALID_PROPERTY_ID", message: "Invalid property ID." });
+      return res
+        .status(400)
+        .json({ code: "INVALID_PROPERTY_ID", message: "Invalid property ID." });
     }
-    const property = await Property.findById(req.params.propertyId).select("+documents.storageId +video.storageId");
-    if (!property) return res.status(404).json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
+    const property = await Property.findById(req.params.propertyId).select(
+      "+documents.storageId +video.storageId",
+    );
+    if (!property)
+      return res
+        .status(404)
+        .json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
     if (!(await authorizePropertyAccount(req, property))) {
-      return res.status(403).json({ code: "FORBIDDEN", message: "You cannot access media for another account's property." });
+      return res
+        .status(403)
+        .json({
+          code: "FORBIDDEN",
+          message: "You cannot access media for another account's property.",
+        });
     }
 
     req.documentProperty = property;
     next();
-  } catch (error) { if (!sendAccountAccessError(res, error)) next(error); }
+  } catch (error) {
+    if (!sendAccountAccessError(res, error)) next(error);
+  }
 };
 
 const normalizePublicIds = (publicIds = []) => [
@@ -392,7 +496,11 @@ const deleteCloudinaryImages = async (publicIds = []) => {
  */
 const queueCloudinaryCleanup = async (
   publicIds,
-  { propertyId = null, deleteOnlyIfPropertyMissing = false, resourceType = "image" } = {},
+  {
+    propertyId = null,
+    deleteOnlyIfPropertyMissing = false,
+    resourceType = "image",
+  } = {},
 ) => {
   const uniquePublicIds = normalizePublicIds(publicIds);
 
@@ -425,7 +533,8 @@ const queueCloudinaryCleanup = async (
 
     try {
       if (resourceType === "raw") await deletePrivateDocuments(uniquePublicIds);
-      else if (resourceType === "video") await Promise.all(uniquePublicIds.map(deletePrivateVideo));
+      else if (resourceType === "video")
+        await Promise.all(uniquePublicIds.map(deletePrivateVideo));
       else await deleteCloudinaryImages(uniquePublicIds);
 
       return {
@@ -485,7 +594,11 @@ const validatePropertyInput = (body, { currentCategory } = {}) => {
     title.trim().length < 5 ||
     title.trim().length > 120
   ) {
-    addError("title", "TITLE_INVALID", "Title must contain between 5 and 120 characters.");
+    addError(
+      "title",
+      "TITLE_INVALID",
+      "Title must contain between 5 and 120 characters.",
+    );
   }
 
   if (
@@ -493,7 +606,11 @@ const validatePropertyInput = (body, { currentCategory } = {}) => {
     description.trim().length < 15 ||
     description.trim().length > 5000
   ) {
-    addError("description", "DESCRIPTION_INVALID", "Description must contain between 15 and 5000 characters.");
+    addError(
+      "description",
+      "DESCRIPTION_INVALID",
+      "Description must contain between 15 and 5000 characters.",
+    );
   }
 
   const price = Number(body.price);
@@ -507,14 +624,22 @@ const validatePropertyInput = (body, { currentCategory } = {}) => {
     !ALLOWED_CATEGORIES.includes(propertyCategory)
   ) {
     addError(
-      ALLOWED_CATEGORIES.includes(propertyCategory) ? "listingType" : "propertyCategory",
-      ALLOWED_CATEGORIES.includes(propertyCategory) ? "LISTING_TYPE_INVALID" : "PROPERTY_CATEGORY_INVALID",
+      ALLOWED_CATEGORIES.includes(propertyCategory)
+        ? "listingType"
+        : "propertyCategory",
+      ALLOWED_CATEGORIES.includes(propertyCategory)
+        ? "LISTING_TYPE_INVALID"
+        : "PROPERTY_CATEGORY_INVALID",
       "Invalid property category or listing type.",
     );
   }
 
   if (propertyCategory === "land" && listingType !== "sale") {
-    addError("listingType", "LAND_SALE_ONLY", "Land properties can only be listed for sale.");
+    addError(
+      "listingType",
+      "LAND_SALE_ONLY",
+      "Land properties can only be listed for sale.",
+    );
   }
 
   let location;
@@ -542,27 +667,53 @@ const validatePropertyInput = (body, { currentCategory } = {}) => {
       location.district.trim().length < 2 ||
       location.district.trim().length > 100
     ) {
-      addError("district", "DISTRICT_INVALID", "Enter a valid property district.");
+      addError(
+        "district",
+        "DISTRICT_INVALID",
+        "Enter a valid property district.",
+      );
     }
 
     const landmark = location.landmark ?? "";
 
     if (typeof landmark !== "string" || landmark.trim().length > 200) {
-      addError("landmark", "LANDMARK_INVALID", "Landmark must not exceed 200 characters.");
+      addError(
+        "landmark",
+        "LANDMARK_INVALID",
+        "Landmark must not exceed 200 characters.",
+      );
     }
 
     if (Object.prototype.hasOwnProperty.call(location, "coordinates")) {
       const coordinates = location.coordinates;
-      if (!coordinates || typeof coordinates !== "object" || Array.isArray(coordinates)) {
-        addError("coordinates", "COORDINATES_INVALID", "Coordinates must contain valid latitude and longitude values.");
+      if (
+        !coordinates ||
+        typeof coordinates !== "object" ||
+        Array.isArray(coordinates)
+      ) {
+        addError(
+          "coordinates",
+          "COORDINATES_INVALID",
+          "Coordinates must contain valid latitude and longitude values.",
+        );
       } else {
         const { latitude, longitude } = coordinates;
         if (!(latitude === undefined && longitude === undefined)) {
           if (
-            typeof latitude !== "number" || !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
-            typeof longitude !== "number" || !Number.isFinite(longitude) || longitude < -180 || longitude > 180
+            typeof latitude !== "number" ||
+            !Number.isFinite(latitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            typeof longitude !== "number" ||
+            !Number.isFinite(longitude) ||
+            longitude < -180 ||
+            longitude > 180
           ) {
-            addError("coordinates", "COORDINATES_INVALID", "Latitude and longitude must be valid numbers within their allowed ranges and provided together.");
+            addError(
+              "coordinates",
+              "COORDINATES_INVALID",
+              "Latitude and longitude must be valid numbers within their allowed ranges and provided together.",
+            );
           } else {
             locationCoordinates = { latitude, longitude };
           }
@@ -587,29 +738,51 @@ const validatePropertyInput = (body, { currentCategory } = {}) => {
     areaSize = specifications.areaSize ?? "";
 
     if (propertyCategory !== "land" && !bedroomsProvided) {
-      addError("bedrooms", "BEDROOMS_REQUIRED", "Bedrooms are required for houses and apartments.");
-    } else if (propertyCategory !== "land" && (
-      !["number", "string"].includes(typeof specifications.bedrooms) ||
-      !Number.isInteger(bedrooms) ||
-      bedrooms < 0 ||
-      bedrooms > 100
-    )) {
-      addError("bedrooms", "BEDROOMS_INVALID", "Bedrooms must be a whole number between 0 and 100.");
+      addError(
+        "bedrooms",
+        "BEDROOMS_REQUIRED",
+        "Bedrooms are required for houses and apartments.",
+      );
+    } else if (
+      propertyCategory !== "land" &&
+      (!["number", "string"].includes(typeof specifications.bedrooms) ||
+        !Number.isInteger(bedrooms) ||
+        bedrooms < 0 ||
+        bedrooms > 100)
+    ) {
+      addError(
+        "bedrooms",
+        "BEDROOMS_INVALID",
+        "Bedrooms must be a whole number between 0 and 100.",
+      );
     }
 
     if (propertyCategory !== "land" && !bathroomsProvided) {
-      addError("bathrooms", "BATHROOMS_REQUIRED", "Bathrooms are required for houses and apartments.");
-    } else if (propertyCategory !== "land" && (
-      !["number", "string"].includes(typeof specifications.bathrooms) ||
-      !Number.isInteger(bathrooms) ||
-      bathrooms < 0 ||
-      bathrooms > 100
-    )) {
-      addError("bathrooms", "BATHROOMS_INVALID", "Bathrooms must be a whole number between 0 and 100.");
+      addError(
+        "bathrooms",
+        "BATHROOMS_REQUIRED",
+        "Bathrooms are required for houses and apartments.",
+      );
+    } else if (
+      propertyCategory !== "land" &&
+      (!["number", "string"].includes(typeof specifications.bathrooms) ||
+        !Number.isInteger(bathrooms) ||
+        bathrooms < 0 ||
+        bathrooms > 100)
+    ) {
+      addError(
+        "bathrooms",
+        "BATHROOMS_INVALID",
+        "Bathrooms must be a whole number between 0 and 100.",
+      );
     }
 
     if (typeof areaSize !== "string" || areaSize.trim().length > 100) {
-      addError("areaSize", "AREA_SIZE_INVALID", "Area size must not exceed 100 characters.");
+      addError(
+        "areaSize",
+        "AREA_SIZE_INVALID",
+        "Area size must not exceed 100 characters.",
+      );
     } else if (propertyCategory === "land" && areaSize.trim().length === 0) {
       addError("areaSize", "AREA_SIZE_REQUIRED", "Land area is required.");
     }
@@ -670,7 +843,9 @@ router.get("/", async (req, res, next) => {
 
     if (listingType) {
       if (!ALLOWED_LISTING_TYPES.includes(listingType)) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid listing type." });
+        return res
+          .status(400)
+          .json({ code: "VALIDATION_ERROR", message: "Invalid listing type." });
       }
 
       query.listingType = listingType;
@@ -678,7 +853,12 @@ router.get("/", async (req, res, next) => {
 
     if (propertyCategory) {
       if (!ALLOWED_CATEGORIES.includes(propertyCategory)) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid property category." });
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message: "Invalid property category.",
+          });
       }
 
       query.propertyCategory = propertyCategory;
@@ -690,7 +870,12 @@ router.get("/", async (req, res, next) => {
         district.trim().length === 0 ||
         district.length > 100
       ) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid district filter." });
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message: "Invalid district filter.",
+          });
       }
 
       query["location.district"] = new RegExp(
@@ -701,13 +886,21 @@ router.get("/", async (req, res, next) => {
 
     if (keyword) {
       if (typeof keyword !== "string" || keyword.length > 100) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid search keyword." });
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message: "Invalid search keyword.",
+          });
       }
 
       const safeKeyword = escapeRegex(keyword.trim());
 
       if (safeKeyword) {
-        const keywordPattern = mongoose.trusted({ $regex: safeKeyword, $options: "i" });
+        const keywordPattern = mongoose.trusted({
+          $regex: safeKeyword,
+          $options: "i",
+        });
         query.$or = [
           { title: keywordPattern },
           { description: keywordPattern },
@@ -724,7 +917,8 @@ router.get("/", async (req, res, next) => {
 
       if (!Number.isFinite(minimum) || minimum < 0) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "Minimum price must be a valid non-negative number.",
+          code: "VALIDATION_ERROR",
+          message: "Minimum price must be a valid non-negative number.",
         });
       }
 
@@ -736,7 +930,8 @@ router.get("/", async (req, res, next) => {
 
       if (!Number.isFinite(maximum) || maximum < 0) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "Maximum price must be a valid non-negative number.",
+          code: "VALIDATION_ERROR",
+          message: "Maximum price must be a valid non-negative number.",
         });
       }
 
@@ -749,7 +944,8 @@ router.get("/", async (req, res, next) => {
       priceFilter.$gte > priceFilter.$lte
     ) {
       return res.status(400).json({
-        code: "VALIDATION_ERROR", message: "Minimum price cannot exceed maximum price.",
+        code: "VALIDATION_ERROR",
+        message: "Minimum price cannot exceed maximum price.",
       });
     }
 
@@ -767,7 +963,12 @@ router.get("/", async (req, res, next) => {
       pageSize < 1 ||
       pageSize > 50
     ) {
-      return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid pagination values." });
+      return res
+        .status(400)
+        .json({
+          code: "VALIDATION_ERROR",
+          message: "Invalid pagination values.",
+        });
     }
 
     const sortOptions = {
@@ -778,7 +979,9 @@ router.get("/", async (req, res, next) => {
     };
 
     if (!sortOptions[sort]) {
-      return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid sorting option." });
+      return res
+        .status(400)
+        .json({ code: "VALIDATION_ERROR", message: "Invalid sorting option." });
     }
 
     const skip = (pageNumber - 1) * pageSize;
@@ -809,7 +1012,9 @@ router.get("/", async (req, res, next) => {
 router.get("/:id", async (req, res, next) => {
   try {
     if (!validateObjectId(req.params.id)) {
-      return res.status(400).json({ code: "INVALID_PROPERTY_ID", message: "Invalid property ID." });
+      return res
+        .status(400)
+        .json({ code: "INVALID_PROPERTY_ID", message: "Invalid property ID." });
     }
 
     const property = await Property.findOne({
@@ -822,7 +1027,9 @@ router.get("/:id", async (req, res, next) => {
       .lean();
 
     if (!property) {
-      return res.status(404).json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
+      return res
+        .status(404)
+        .json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
     }
 
     return res.json(sanitizePublicProperty(property));
@@ -833,83 +1040,194 @@ router.get("/:id", async (req, res, next) => {
 
 // Private document metadata and bytes are available only to the property owner
 // or an authenticated admin. Customer routes never expose the storage IDs.
-router.get("/documents/:propertyId", protect, authorize("agent", "admin"), authorizeDocumentProperty, (req, res) => {
-  return res.json((req.documentProperty.documents || []).map(({ documentId, filename, mimeType, size }) => ({ documentId, filename, mimeType, size })));
-});
+router.get(
+  "/documents/:propertyId",
+  protect,
+  authorize("agent", "admin"),
+  authorizeDocumentProperty,
+  (req, res) => {
+    return res.json(
+      (req.documentProperty.documents || []).map(
+        ({ documentId, filename, mimeType, size }) => ({
+          documentId,
+          filename,
+          mimeType,
+          size,
+        }),
+      ),
+    );
+  },
+);
 
-router.get("/documents/:propertyId/:documentId", protect, authorize("agent", "admin"), authorizeDocumentProperty, async (req, res, next) => {
-  try {
-    const document = (req.documentProperty.documents || []).find((item) => item.documentId === req.params.documentId);
-    if (!document?.storageId) return res.status(404).json({ code: "DOCUMENT_NOT_FOUND", message: "Property document not found." });
-    const extension = document.mimeType === "application/pdf" ? "pdf" : document.mimeType === "image/png" ? "png" : "jpg";
-    const signedUrl = cloudinary.utils.private_download_url(document.storageId, extension, {
-      resource_type: "raw",
-      type: "authenticated",
-      expires_at: Math.floor(Date.now() / 1000) + 300,
-      attachment: false,
-    });
-    const response = await fetch(signedUrl);
-    if (!response.ok) return res.status(502).json({ code: "DOCUMENT_UNAVAILABLE", message: "The private document is temporarily unavailable." });
-    res.set("Content-Type", document.mimeType);
-    res.set("Content-Length", String(document.size));
-    res.set("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(document.filename)}`);
-    res.set("Cache-Control", "private, no-store");
-    return res.send(Buffer.from(await response.arrayBuffer()));
-  } catch (error) { return next(error); }
-});
-
-router.delete("/documents/:propertyId/:documentId", protect, authorize("agent", "admin"), authorizeDocumentProperty, async (req, res, next) => {
-  try {
-    const property = req.documentProperty;
-    const document = (property.documents || []).find((item) => item.documentId === req.params.documentId);
-    if (!document) return res.status(404).json({ code: "DOCUMENT_NOT_FOUND", message: "Property document not found." });
-    const storageId = document.storageId;
-    property.documents = property.documents.filter((item) => item.documentId !== req.params.documentId);
-    await property.save();
-    if (storageId) {
-      await queueCloudinaryCleanup([storageId], { propertyId: property._id, deleteOnlyIfPropertyMissing: false, resourceType: "raw" });
+router.get(
+  "/documents/:propertyId/:documentId",
+  protect,
+  authorize("agent", "admin"),
+  authorizeDocumentProperty,
+  async (req, res, next) => {
+    try {
+      const document = (req.documentProperty.documents || []).find(
+        (item) => item.documentId === req.params.documentId,
+      );
+      if (!document?.storageId)
+        return res
+          .status(404)
+          .json({
+            code: "DOCUMENT_NOT_FOUND",
+            message: "Property document not found.",
+          });
+      const extension =
+        document.mimeType === "application/pdf"
+          ? "pdf"
+          : document.mimeType === "image/png"
+            ? "png"
+            : "jpg";
+      const signedUrl = cloudinary.utils.private_download_url(
+        document.storageId,
+        extension,
+        {
+          resource_type: "raw",
+          type: "authenticated",
+          expires_at: Math.floor(Date.now() / 1000) + 300,
+          attachment: false,
+        },
+      );
+      const response = await fetch(signedUrl);
+      if (!response.ok)
+        return res
+          .status(502)
+          .json({
+            code: "DOCUMENT_UNAVAILABLE",
+            message: "The private document is temporarily unavailable.",
+          });
+      res.set("Content-Type", document.mimeType);
+      res.set("Content-Length", String(document.size));
+      res.set(
+        "Content-Disposition",
+        `inline; filename*=UTF-8''${encodeURIComponent(document.filename)}`,
+      );
+      res.set("Cache-Control", "private, no-store");
+      return res.send(Buffer.from(await response.arrayBuffer()));
+    } catch (error) {
+      return next(error);
     }
-    return res.json({ message: "Property document removed." });
-  } catch (error) { return next(error); }
-});
+  },
+);
 
-router.get("/videos/:propertyId", protect, authorize("agent", "admin"), authorizeDocumentProperty, (req, res) => {
-  if (!req.documentProperty.video?.storageId) {
-    return res.status(404).json({ code: "VIDEO_NOT_FOUND", message: "Property video not found." });
-  }
-  return res.json(createVideoAccessUrl(req.documentProperty.video));
-});
-
-router.delete("/videos/:propertyId", protect, authorize("agent"), authorizeDocumentProperty, async (req, res, next) => {
-  try {
-    const property = req.documentProperty;
-    if (!property.video) return res.status(404).json({ code: "VIDEO_NOT_FOUND", message: "Property video not found." });
-    const storageId = property.video.storageId;
-    property.video = undefined;
-    await property.save();
-    if (storageId) {
-      await queueCloudinaryCleanup([storageId], { propertyId: property._id, deleteOnlyIfPropertyMissing: false, resourceType: "video" });
+router.delete(
+  "/documents/:propertyId/:documentId",
+  protect,
+  authorize("agent", "admin"),
+  authorizeDocumentProperty,
+  async (req, res, next) => {
+    try {
+      const property = req.documentProperty;
+      const document = (property.documents || []).find(
+        (item) => item.documentId === req.params.documentId,
+      );
+      if (!document)
+        return res
+          .status(404)
+          .json({
+            code: "DOCUMENT_NOT_FOUND",
+            message: "Property document not found.",
+          });
+      const storageId = document.storageId;
+      property.documents = property.documents.filter(
+        (item) => item.documentId !== req.params.documentId,
+      );
+      await property.save();
+      if (storageId) {
+        await queueCloudinaryCleanup([storageId], {
+          propertyId: property._id,
+          deleteOnlyIfPropertyMissing: false,
+          resourceType: "raw",
+        });
+      }
+      return res.json({ message: "Property document removed." });
+    } catch (error) {
+      return next(error);
     }
-    return res.json({ message: "Property video removed." });
-  } catch (error) { return next(error); }
-});
+  },
+);
+
+router.get(
+  "/videos/:propertyId",
+  protect,
+  authorize("agent", "admin"),
+  authorizeDocumentProperty,
+  (req, res) => {
+    if (!req.documentProperty.video?.storageId) {
+      return res
+        .status(404)
+        .json({
+          code: "VIDEO_NOT_FOUND",
+          message: "Property video not found.",
+        });
+    }
+    return res.json(createVideoAccessUrl(req.documentProperty.video));
+  },
+);
+
+router.delete(
+  "/videos/:propertyId",
+  protect,
+  authorize("agent"),
+  authorizeDocumentProperty,
+  async (req, res, next) => {
+    try {
+      const property = req.documentProperty;
+      if (!property.video)
+        return res
+          .status(404)
+          .json({
+            code: "VIDEO_NOT_FOUND",
+            message: "Property video not found.",
+          });
+      const storageId = property.video.storageId;
+      property.video = undefined;
+      await property.save();
+      if (storageId) {
+        await queueCloudinaryCleanup([storageId], {
+          propertyId: property._id,
+          deleteOnlyIfPropertyMissing: false,
+          resourceType: "video",
+        });
+      }
+      return res.json({ message: "Property video removed." });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
 
 // Public video URLs are signed and issued only for approved, available properties.
 router.get("/:id/video", async (req, res, next) => {
   try {
     if (!validateObjectId(req.params.id)) {
-      return res.status(400).json({ code: "INVALID_PROPERTY_ID", message: "Invalid property ID." });
+      return res
+        .status(400)
+        .json({ code: "INVALID_PROPERTY_ID", message: "Invalid property ID." });
     }
     const property = await Property.findOne({
       _id: req.params.id,
       status: "approved",
       availability: "available",
-    }).select("+video.storageId video.videoId video.filename video.mimeType video.size status availability accountId agent");
+    }).select(
+      "+video.storageId video.videoId video.filename video.mimeType video.size status availability accountId agent",
+    );
     if (!property?.video?.storageId) {
-      return res.status(404).json({ code: "VIDEO_NOT_FOUND", message: "Approved property video not found." });
+      return res
+        .status(404)
+        .json({
+          code: "VIDEO_NOT_FOUND",
+          message: "Approved property video not found.",
+        });
     }
     return res.json(createVideoAccessUrl(property.video));
-  } catch (error) { return next(error); }
+  } catch (error) {
+    return next(error);
+  }
 });
 
 // --------------------------------------------------
@@ -964,7 +1282,11 @@ router.get(
       let query;
       if (req.user.role === "admin") query = {};
       else {
-        const context = await resolveAccountContext(req.user, requestedAccountId(req), "read");
+        const context = await resolveAccountContext(
+          req.user,
+          requestedAccountId(req),
+          "read",
+        );
         query = buildAccountOwnershipFilter(context.account);
       }
       const properties = await Property.find(query).sort({ createdAt: -1 });
@@ -986,7 +1308,11 @@ router.post(
   protect,
   authorize("agent", "admin"),
   resolvePropertyAccount,
-  propertyUpload.fields([{ name: "images", maxCount: MAX_IMAGES }, { name: "documents", maxCount: MAX_DOCUMENTS }, { name: "video", maxCount: 1 }]),
+  propertyUpload.fields([
+    { name: "images", maxCount: MAX_IMAGES },
+    { name: "documents", maxCount: MAX_DOCUMENTS },
+    { name: "video", maxCount: 1 },
+  ]),
   async (req, res, next) => {
     const files = req.files?.images || [];
     const documentFiles = req.files?.documents || [];
@@ -998,33 +1324,61 @@ router.post(
     try {
       if (files.length === 0) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "At least one property image is required.",
+          code: "VALIDATION_ERROR",
+          message: "At least one property image is required.",
         });
       }
 
       for (const file of files) {
-        if (file.size > MAX_IMAGE_SIZE || !isValidImageSignature(file.buffer, file.mimetype)) {
+        if (
+          file.size > MAX_IMAGE_SIZE ||
+          !isValidImageSignature(file.buffer, file.mimetype)
+        ) {
           return res.status(400).json({
-            code: "VALIDATION_ERROR", message: "An uploaded file is not a valid JPEG, PNG or WebP image.",
+            code: "VALIDATION_ERROR",
+            message: "An uploaded file is not a valid JPEG, PNG or WebP image.",
           });
         }
       }
 
-      if (documentFiles.length > MAX_DOCUMENTS || !validateDocuments(documentFiles)) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Documents must be valid PDF, JPG or PNG files no larger than 10 MB each (maximum 5)." });
+      if (
+        documentFiles.length > MAX_DOCUMENTS ||
+        !validateDocuments(documentFiles)
+      ) {
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message:
+              "Documents must be valid PDF, JPG or PNG files no larger than 10 MB each (maximum 5).",
+          });
       }
-      if (videoFiles.length > 1 || videoFiles.some((file) => !validateVideoFile(file))) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Upload one valid MP4 video no larger than 50 MB." });
+      if (
+        videoFiles.length > 1 ||
+        videoFiles.some((file) => !validateVideoFile(file))
+      ) {
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message: "Upload one valid MP4 video no larger than 50 MB.",
+          });
       }
       if (req.user.role !== "agent" && videoFiles.length > 0) {
-        return res.status(403).json({ code: "FORBIDDEN", message: "Only agents can upload property videos." });
+        return res
+          .status(403)
+          .json({
+            code: "FORBIDDEN",
+            message: "Only agents can upload property videos.",
+          });
       }
 
       const validation = validatePropertyInput(req.body);
 
       if (validation.errors.length > 0) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: validation.errors[0],
+          code: "VALIDATION_ERROR",
+          message: validation.errors[0],
           errors: validation.errors,
           fieldErrors: validation.fieldErrors,
         });
@@ -1052,19 +1406,41 @@ router.post(
         (result) => result.status === "rejected",
       );
 
-      const documentUploadResults = await Promise.allSettled(documentFiles.map(uploadPrivateDocument));
-      uploadedDocuments = documentUploadResults.filter((result) => result.status === "fulfilled").map((result) => result.value);
-      const documentUploadFailures = documentUploadResults.filter((result) => result.status === "rejected");
-      const videoUploadResults = await Promise.allSettled(videoFiles.map(uploadPrivateVideo));
-      uploadedVideos = videoUploadResults.filter((result) => result.status === "fulfilled").map((result) => result.value);
-      const videoUploadFailures = videoUploadResults.filter((result) => result.status === "rejected");
+      const documentUploadResults = await Promise.allSettled(
+        documentFiles.map(uploadPrivateDocument),
+      );
+      uploadedDocuments = documentUploadResults
+        .filter((result) => result.status === "fulfilled")
+        .map((result) => result.value);
+      const documentUploadFailures = documentUploadResults.filter(
+        (result) => result.status === "rejected",
+      );
+      const videoUploadResults = await Promise.allSettled(
+        videoFiles.map(uploadPrivateVideo),
+      );
+      uploadedVideos = videoUploadResults
+        .filter((result) => result.status === "fulfilled")
+        .map((result) => result.value);
+      const videoUploadFailures = videoUploadResults.filter(
+        (result) => result.status === "rejected",
+      );
 
-      if (uploadFailures.length > 0 || documentUploadFailures.length > 0 || videoUploadFailures.length > 0) {
+      if (
+        uploadFailures.length > 0 ||
+        documentUploadFailures.length > 0 ||
+        videoUploadFailures.length > 0
+      ) {
         const cleanupResult = await queueCloudinaryCleanup(
           uploadedImages.map((image) => image.publicId),
         );
-        await queueCloudinaryCleanup(uploadedDocuments.map((document) => document.storageId), { resourceType: "raw" });
-        await queueCloudinaryCleanup(uploadedVideos.map((video) => video.storageId), { resourceType: "video" });
+        await queueCloudinaryCleanup(
+          uploadedDocuments.map((document) => document.storageId),
+          { resourceType: "raw" },
+        );
+        await queueCloudinaryCleanup(
+          uploadedVideos.map((video) => video.storageId),
+          { resourceType: "video" },
+        );
 
         const error = new Error(
           documentUploadFailures.length > 0 || videoUploadFailures.length > 0
@@ -1096,19 +1472,24 @@ router.post(
         documents: uploadedDocuments,
         video: uploadedVideos[0],
         agent: req.user._id,
-        ...(req.accountContext ? { accountId: req.accountContext.account._id } : {}),
+        ...(req.accountContext
+          ? { accountId: req.accountContext.account._id }
+          : {}),
         status: req.user.role === "admin" ? "approved" : "pending",
         availability: "available",
       };
 
       const property = req.accountContext
         ? await withAccountTransaction(
-          req.accountContext.account._id,
-          async ({ session, account }) => {
-            const [created] = await Property.create([{ ...propertyData, accountId: account._id }], { session });
-            return created;
-          },
-        )
+            req.accountContext.account._id,
+            async ({ session, account }) => {
+              const [created] = await Property.create(
+                [{ ...propertyData, accountId: account._id }],
+                { session },
+              );
+              return created;
+            },
+          )
         : await Property.create(propertyData);
 
       return res.status(201).json({
@@ -1124,10 +1505,16 @@ router.post(
         reportCleanupFailure(error, cleanupResult, "Property creation failure");
       }
       if (uploadedDocuments.length > 0) {
-        await queueCloudinaryCleanup(uploadedDocuments.map((document) => document.storageId), { resourceType: "raw" });
+        await queueCloudinaryCleanup(
+          uploadedDocuments.map((document) => document.storageId),
+          { resourceType: "raw" },
+        );
       }
       if (uploadedVideos.length > 0) {
-        await queueCloudinaryCleanup(uploadedVideos.map((video) => video.storageId), { resourceType: "video" });
+        await queueCloudinaryCleanup(
+          uploadedVideos.map((video) => video.storageId),
+          { resourceType: "video" },
+        );
       }
 
       if (sendPropertyAccessError(res, error)) return;
@@ -1144,20 +1531,29 @@ router.post(
 const authorizePropertyModification = async (req, res, next) => {
   try {
     if (!validateObjectId(req.params.id)) {
-      return res.status(400).json({ code: "INVALID_PROPERTY_ID", message: "Invalid property ID." });
+      return res
+        .status(400)
+        .json({ code: "INVALID_PROPERTY_ID", message: "Invalid property ID." });
     }
 
-    const property = await Property.findById(req.params.id).select("+documents.storageId +video.storageId");
+    const property = await Property.findById(req.params.id).select(
+      "+documents.storageId +video.storageId",
+    );
 
     if (!property) {
-      return res.status(404).json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
+      return res
+        .status(404)
+        .json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
     }
 
     if (!(await authorizePropertyAccount(req, property))) {
-      const message = !property.accountId ? "You cannot edit another user's property." : "Selected account does not own this property.";
-      return res.status(403).json({ code: "ACCOUNT_CONTEXT_MISMATCH", message });
+      const message = !property.accountId
+        ? "You cannot edit another user's property."
+        : "Selected account does not own this property.";
+      return res
+        .status(403)
+        .json({ code: "ACCOUNT_CONTEXT_MISMATCH", message });
     }
-
 
     req.propertyToEdit = property;
     return next();
@@ -1172,7 +1568,11 @@ router.put(
   protect,
   authorize("agent", "admin"),
   authorizePropertyModification,
-  propertyUpload.fields([{ name: "images", maxCount: MAX_IMAGES }, { name: "documents", maxCount: MAX_DOCUMENTS }, { name: "video", maxCount: 1 }]),
+  propertyUpload.fields([
+    { name: "images", maxCount: MAX_IMAGES },
+    { name: "documents", maxCount: MAX_DOCUMENTS },
+    { name: "video", maxCount: 1 },
+  ]),
   async (req, res, next) => {
     let uploadedImages = [];
     let uploadedDocuments = [];
@@ -1181,8 +1581,17 @@ router.put(
 
     try {
       const property = req.propertyToEdit;
-      if (req.user.role === "agent" && property.accountId && String(property.accountId) !== String(req.accountContext.account._id)) {
-        return res.status(403).json({ code: "ACCOUNT_CONTEXT_MISMATCH", message: "Property account ownership cannot be changed." });
+      if (
+        req.user.role === "agent" &&
+        property.accountId &&
+        String(property.accountId) !== String(req.accountContext.account._id)
+      ) {
+        return res
+          .status(403)
+          .json({
+            code: "ACCOUNT_CONTEXT_MISMATCH",
+            message: "Property account ownership cannot be changed.",
+          });
       }
 
       let keepImagePublicIds;
@@ -1191,7 +1600,8 @@ router.put(
         keepImagePublicIds = JSON.parse(req.body.keepImagePublicIds);
       } catch {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "keepImagePublicIds must contain a valid JSON array.",
+          code: "VALIDATION_ERROR",
+          message: "keepImagePublicIds must contain a valid JSON array.",
         });
       }
 
@@ -1202,13 +1612,15 @@ router.put(
         )
       ) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "Invalid retained image identifiers.",
+          code: "VALIDATION_ERROR",
+          message: "Invalid retained image identifiers.",
         });
       }
 
       if (new Set(keepImagePublicIds).size !== keepImagePublicIds.length) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "Duplicate image identifiers are not allowed.",
+          code: "VALIDATION_ERROR",
+          message: "Duplicate image identifiers are not allowed.",
         });
       }
 
@@ -1225,7 +1637,8 @@ router.put(
         existingPublicIds.length !== existingImages.length
       ) {
         return res.status(409).json({
-          code: "CONFLICT", message:
+          code: "CONFLICT",
+          message:
             "This property's image records need maintenance before editing. Please contact an administrator.",
         });
       }
@@ -1238,7 +1651,8 @@ router.put(
 
       if (unknownPublicIds.length > 0) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message:
+          code: "VALIDATION_ERROR",
+          message:
             "One or more selected images do not belong to this property.",
         });
       }
@@ -1270,65 +1684,144 @@ router.put(
 
       if (imageFiles.length > MAX_IMAGES) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: `You can upload a maximum of ${MAX_IMAGES} images.`,
+          code: "VALIDATION_ERROR",
+          message: `You can upload a maximum of ${MAX_IMAGES} images.`,
         });
       }
 
       for (const file of imageFiles) {
-        if (file.size > MAX_IMAGE_SIZE || !isValidImageSignature(file.buffer, file.mimetype)) {
+        if (
+          file.size > MAX_IMAGE_SIZE ||
+          !isValidImageSignature(file.buffer, file.mimetype)
+        ) {
           return res.status(400).json({
-            code: "VALIDATION_ERROR", message: "An uploaded file is not a valid JPEG, PNG or WebP image.",
+            code: "VALIDATION_ERROR",
+            message: "An uploaded file is not a valid JPEG, PNG or WebP image.",
           });
         }
       }
 
-      if (documentFiles.length > MAX_DOCUMENTS || !validateDocuments(documentFiles)) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Documents must be valid PDF, JPG or PNG files no larger than 10 MB each (maximum 5)." });
+      if (
+        documentFiles.length > MAX_DOCUMENTS ||
+        !validateDocuments(documentFiles)
+      ) {
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message:
+              "Documents must be valid PDF, JPG or PNG files no larger than 10 MB each (maximum 5).",
+          });
       }
 
-      if (videoFiles.length > 1 || videoFiles.some((file) => !validateVideoFile(file))) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Upload one valid MP4 video no larger than 50 MB." });
+      if (
+        videoFiles.length > 1 ||
+        videoFiles.some((file) => !validateVideoFile(file))
+      ) {
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message: "Upload one valid MP4 video no larger than 50 MB.",
+          });
       }
-      if (req.user.role !== "agent" && (videoFiles.length > 0 || req.body.removeVideo === "true")) {
-        return res.status(403).json({ code: "FORBIDDEN", message: "Only the owning agent can change a property video." });
+      if (
+        req.user.role !== "agent" &&
+        (videoFiles.length > 0 || req.body.removeVideo === "true")
+      ) {
+        return res
+          .status(403)
+          .json({
+            code: "FORBIDDEN",
+            message: "Only the owning agent can change a property video.",
+          });
       }
-      if (req.body.removeVideo !== undefined && !["true", "false"].includes(req.body.removeVideo)) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid video removal request." });
+      if (
+        req.body.removeVideo !== undefined &&
+        !["true", "false"].includes(req.body.removeVideo)
+      ) {
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message: "Invalid video removal request.",
+          });
       }
       if (req.body.removeVideo === "true" && videoFiles.length > 0) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Remove the existing video or upload a replacement, not both." });
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message:
+              "Remove the existing video or upload a replacement, not both.",
+          });
       }
 
       let removeDocumentIds = [];
       if (req.body.removeDocumentIds !== undefined) {
-        try { removeDocumentIds = JSON.parse(req.body.removeDocumentIds); } catch {
-          return res.status(400).json({ code: "VALIDATION_ERROR", message: "removeDocumentIds must contain a valid JSON array." });
+        try {
+          removeDocumentIds = JSON.parse(req.body.removeDocumentIds);
+        } catch {
+          return res
+            .status(400)
+            .json({
+              code: "VALIDATION_ERROR",
+              message: "removeDocumentIds must contain a valid JSON array.",
+            });
         }
-        if (!Array.isArray(removeDocumentIds) || !removeDocumentIds.every((id) => typeof id === "string") || new Set(removeDocumentIds).size !== removeDocumentIds.length) {
-          return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid document identifiers." });
+        if (
+          !Array.isArray(removeDocumentIds) ||
+          !removeDocumentIds.every((id) => typeof id === "string") ||
+          new Set(removeDocumentIds).size !== removeDocumentIds.length
+        ) {
+          return res
+            .status(400)
+            .json({
+              code: "VALIDATION_ERROR",
+              message: "Invalid document identifiers.",
+            });
         }
       }
-      const currentDocuments = Array.isArray(property.documents) ? property.documents : [];
-      const currentDocumentIds = new Set(currentDocuments.map((document) => document.documentId));
+      const currentDocuments = Array.isArray(property.documents)
+        ? property.documents
+        : [];
+      const currentDocumentIds = new Set(
+        currentDocuments.map((document) => document.documentId),
+      );
       if (removeDocumentIds.some((id) => !currentDocumentIds.has(id))) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "One or more selected documents do not belong to this property." });
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message:
+              "One or more selected documents do not belong to this property.",
+          });
       }
-      const retainedDocuments = currentDocuments.filter((document) => !removeDocumentIds.includes(document.documentId));
+      const retainedDocuments = currentDocuments.filter(
+        (document) => !removeDocumentIds.includes(document.documentId),
+      );
       if (retainedDocuments.length + documentFiles.length > MAX_DOCUMENTS) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "A property cannot have more than 5 documents." });
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message: "A property cannot have more than 5 documents.",
+          });
       }
 
       const totalImages = retainedImages.length + imageFiles.length;
 
       if (totalImages < 1) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: "A property must have at least one image.",
+          code: "VALIDATION_ERROR",
+          message: "A property must have at least one image.",
         });
       }
 
       if (totalImages > MAX_IMAGES) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: `A property cannot have more than ${MAX_IMAGES} images.`,
+          code: "VALIDATION_ERROR",
+          message: `A property cannot have more than ${MAX_IMAGES} images.`,
         });
       }
 
@@ -1338,7 +1831,8 @@ router.put(
 
       if (validation.errors.length > 0) {
         return res.status(400).json({
-          code: "VALIDATION_ERROR", message: validation.errors[0],
+          code: "VALIDATION_ERROR",
+          message: validation.errors[0],
           errors: validation.errors,
           fieldErrors: validation.fieldErrors,
         });
@@ -1355,11 +1849,9 @@ router.put(
       } = validation.data;
 
       const computeNextAvailability = (currentAvailability) =>
-        (
-          (listingType === "sale" && currentAvailability === "rented") ||
-          (listingType === "rent" && currentAvailability === "sold") ||
-          (propertyCategory === "land" && currentAvailability === "rented")
-        )
+        (listingType === "sale" && currentAvailability === "rented") ||
+        (listingType === "rent" && currentAvailability === "sold") ||
+        (propertyCategory === "land" && currentAvailability === "rented")
           ? "available"
           : currentAvailability;
 
@@ -1375,14 +1867,30 @@ router.put(
         (result) => result.status === "rejected",
       );
 
-      const documentUploadResults = await Promise.allSettled(documentFiles.map(uploadPrivateDocument));
-      uploadedDocuments = documentUploadResults.filter((result) => result.status === "fulfilled").map((result) => result.value);
-      const documentUploadFailures = documentUploadResults.filter((result) => result.status === "rejected");
-      const videoUploadResults = await Promise.allSettled(videoFiles.map(uploadPrivateVideo));
-      uploadedVideos = videoUploadResults.filter((result) => result.status === "fulfilled").map((result) => result.value);
-      const videoUploadFailures = videoUploadResults.filter((result) => result.status === "rejected");
+      const documentUploadResults = await Promise.allSettled(
+        documentFiles.map(uploadPrivateDocument),
+      );
+      uploadedDocuments = documentUploadResults
+        .filter((result) => result.status === "fulfilled")
+        .map((result) => result.value);
+      const documentUploadFailures = documentUploadResults.filter(
+        (result) => result.status === "rejected",
+      );
+      const videoUploadResults = await Promise.allSettled(
+        videoFiles.map(uploadPrivateVideo),
+      );
+      uploadedVideos = videoUploadResults
+        .filter((result) => result.status === "fulfilled")
+        .map((result) => result.value);
+      const videoUploadFailures = videoUploadResults.filter(
+        (result) => result.status === "rejected",
+      );
 
-      if (uploadFailures.length > 0 || documentUploadFailures.length > 0 || videoUploadFailures.length > 0) {
+      if (
+        uploadFailures.length > 0 ||
+        documentUploadFailures.length > 0 ||
+        videoUploadFailures.length > 0
+      ) {
         const error = new Error(
           documentUploadFailures.length > 0 || videoUploadFailures.length > 0
             ? "One or more property files could not be uploaded. Please try again."
@@ -1415,7 +1923,8 @@ router.put(
         target.images = finalImages;
         target.imagePublicIds = finalPublicIds;
         target.documents = [...retainedDocuments, ...uploadedDocuments];
-        if (req.user.role === "agent" && !target.accountId) target.accountId = req.accountContext.account._id;
+        if (req.user.role === "agent" && !target.accountId)
+          target.accountId = req.accountContext.account._id;
         const priorVideo = target.video;
         if (uploadedVideos.length > 0) target.video = uploadedVideos[0];
         else if (req.body.removeVideo === "true") target.video = undefined;
@@ -1434,16 +1943,33 @@ router.put(
         const result = await withAccountTransaction(
           req.accountContext.account._id,
           async ({ session, account }) => {
-            const freshProperty = await Property.findById(property._id).select("+documents.storageId +video.storageId").session(session);
+            const freshProperty = await Property.findById(property._id)
+              .select("+documents.storageId +video.storageId")
+              .session(session);
             if (!freshProperty) {
-              throw new PropertyAccessError("PROPERTY_NOT_FOUND", "Property not found.", 404);
+              throw new PropertyAccessError(
+                "PROPERTY_NOT_FOUND",
+                "Property not found.",
+                404,
+              );
             }
             if (freshProperty.accountId) {
               if (String(freshProperty.accountId) !== String(account._id)) {
-                throw new PropertyAccessError("ACCOUNT_CONTEXT_MISMATCH", "Property account ownership cannot be changed.", 403);
+                throw new PropertyAccessError(
+                  "ACCOUNT_CONTEXT_MISMATCH",
+                  "Property account ownership cannot be changed.",
+                  403,
+                );
               }
-            } else if (account.type !== "personal" || String(freshProperty.agent) !== String(req.user._id)) {
-              throw new PropertyAccessError("ACCOUNT_CONTEXT_MISMATCH", "You cannot edit another user's property.", 403);
+            } else if (
+              account.type !== "personal" ||
+              String(freshProperty.agent) !== String(req.user._id)
+            ) {
+              throw new PropertyAccessError(
+                "ACCOUNT_CONTEXT_MISMATCH",
+                "You cannot edit another user's property.",
+                403,
+              );
             }
             const priorVideo = applyEditFields(freshProperty);
             await freshProperty.save({ session });
@@ -1458,9 +1984,15 @@ router.put(
           const result = await withAccountTransaction(
             ownerAccount._id,
             async ({ session, account }) => {
-              const freshProperty = await Property.findById(property._id).select("+documents.storageId +video.storageId").session(session);
+              const freshProperty = await Property.findById(property._id)
+                .select("+documents.storageId +video.storageId")
+                .session(session);
               if (!freshProperty) {
-                throw new PropertyAccessError("PROPERTY_NOT_FOUND", "Property not found.", 404);
+                throw new PropertyAccessError(
+                  "PROPERTY_NOT_FOUND",
+                  "Property not found.",
+                  404,
+                );
               }
               const priorVideo = applyEditFields(freshProperty);
               await freshProperty.save({ session });
@@ -1486,8 +2018,15 @@ router.put(
         .filter((document) => removeDocumentIds.includes(document.documentId))
         .map((document) => document.storageId)
         .filter(Boolean);
-      if (previousVideo?.storageId && (uploadedVideos.length > 0 || req.body.removeVideo === "true")) {
-        await queueCloudinaryCleanup([previousVideo.storageId], { propertyId: savedProperty._id, deleteOnlyIfPropertyMissing: false, resourceType: "video" });
+      if (
+        previousVideo?.storageId &&
+        (uploadedVideos.length > 0 || req.body.removeVideo === "true")
+      ) {
+        await queueCloudinaryCleanup([previousVideo.storageId], {
+          propertyId: savedProperty._id,
+          deleteOnlyIfPropertyMissing: false,
+          resourceType: "video",
+        });
       }
 
       const cleanupResult = await queueCloudinaryCleanup(removedPublicIds, {
@@ -1495,7 +2034,11 @@ router.put(
         deleteOnlyIfPropertyMissing: false,
       });
       if (removedDocumentStorageIds.length > 0) {
-        await queueCloudinaryCleanup(removedDocumentStorageIds, { propertyId: savedProperty._id, deleteOnlyIfPropertyMissing: false, resourceType: "raw" });
+        await queueCloudinaryCleanup(removedDocumentStorageIds, {
+          propertyId: savedProperty._id,
+          deleteOnlyIfPropertyMissing: false,
+          resourceType: "raw",
+        });
       }
 
       return res.json({
@@ -1523,10 +2066,24 @@ router.put(
         reportCleanupFailure(error, cleanupResult, "Property editing failure");
       }
       if (!databaseUpdated && uploadedDocuments.length > 0) {
-        await queueCloudinaryCleanup(uploadedDocuments.map((document) => document.storageId), { propertyId: req.params.id, deleteOnlyIfPropertyMissing: false, resourceType: "raw" });
+        await queueCloudinaryCleanup(
+          uploadedDocuments.map((document) => document.storageId),
+          {
+            propertyId: req.params.id,
+            deleteOnlyIfPropertyMissing: false,
+            resourceType: "raw",
+          },
+        );
       }
       if (!databaseUpdated && uploadedVideos.length > 0) {
-        await queueCloudinaryCleanup(uploadedVideos.map((video) => video.storageId), { propertyId: req.params.id, deleteOnlyIfPropertyMissing: false, resourceType: "video" });
+        await queueCloudinaryCleanup(
+          uploadedVideos.map((video) => video.storageId),
+          {
+            propertyId: req.params.id,
+            deleteOnlyIfPropertyMissing: false,
+            resourceType: "video",
+          },
+        );
       }
 
       if (sendPropertyAccessError(res, error)) return;
@@ -1550,45 +2107,74 @@ router.delete(
 
     try {
       if (!validateObjectId(req.params.id)) {
-        return res.status(400).json({ code: "INVALID_PROPERTY_ID", message: "Invalid property ID." });
+        return res
+          .status(400)
+          .json({
+            code: "INVALID_PROPERTY_ID",
+            message: "Invalid property ID.",
+          });
       }
 
-      const property = await Property.findById(req.params.id).select("+documents.storageId +video.storageId");
+      const property = await Property.findById(req.params.id).select(
+        "+documents.storageId +video.storageId",
+      );
 
       if (!property) {
-        return res.status(404).json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
+        return res
+          .status(404)
+          .json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
       }
 
       if (!(await authorizePropertyAccount(req, property))) {
         return res.status(403).json({
-          code: "FORBIDDEN", message: !property.accountId ? "You cannot delete another user's property." : "You cannot delete another account's property.",
+          code: "FORBIDDEN",
+          message: !property.accountId
+            ? "You cannot delete another user's property."
+            : "You cannot delete another account's property.",
         });
       }
-
 
       const ownerAccount = await resolveAccountForProperty(property);
       const removeProperty = async (session) => {
         const fresh = await Property.findById(property._id).session(session);
-        if (!fresh) throw new PropertyAccessError("PROPERTY_NOT_FOUND", "Property not found.", 404);
+        if (!fresh)
+          throw new PropertyAccessError(
+            "PROPERTY_NOT_FOUND",
+            "Property not found.",
+            404,
+          );
         // Keep records in the historical propertytransactions collection intact.
-        const history = await mongoose.connection.collection("propertytransactions").findOne(
-          { propertyId: fresh._id },
-          { session },
-        );
-        if (history) throw new PropertyAccessError("PROPERTY_HAS_HISTORY", "Properties with transaction history cannot be deleted.", 409);
+        const history = await mongoose.connection
+          .collection("propertytransactions")
+          .findOne({ propertyId: fresh._id }, { session });
+        if (history)
+          throw new PropertyAccessError(
+            "PROPERTY_HAS_HISTORY",
+            "Properties with transaction history cannot be deleted.",
+            409,
+          );
         await fresh.deleteOne({ session });
       };
       if (ownerAccount) {
-        await withAccountTransaction(ownerAccount._id, ({ session }) => removeProperty(session), { requireActiveAccount: false });
+        await withAccountTransaction(
+          ownerAccount._id,
+          ({ session }) => removeProperty(session),
+          { requireActiveAccount: false },
+        );
       } else {
         const session = await mongoose.startSession();
-        try { await session.withTransaction(() => removeProperty(session)); }
-        finally { await session.endSession(); }
+        try {
+          await session.withTransaction(() => removeProperty(session));
+        } finally {
+          await session.endSession();
+        }
       }
       const publicIds = normalizePublicIds(
         Array.isArray(property.imagePublicIds) ? property.imagePublicIds : [],
       );
-      const documentStorageIds = normalizePublicIds((property.documents || []).map((document) => document.storageId));
+      const documentStorageIds = normalizePublicIds(
+        (property.documents || []).map((document) => document.storageId),
+      );
       const videoStorageId = property.video?.storageId;
 
       if (publicIds.length > 0) {
@@ -1656,32 +2242,45 @@ router.patch(
   async (req, res, next) => {
     try {
       if (!validateObjectId(req.params.id)) {
-        return res.status(400).json({ code: "INVALID_PROPERTY_ID", message: "Invalid property ID." });
+        return res
+          .status(400)
+          .json({
+            code: "INVALID_PROPERTY_ID",
+            message: "Invalid property ID.",
+          });
       }
 
       const { availability } = req.body || {};
 
       if (!ALLOWED_AVAILABILITY.includes(availability)) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid availability value." });
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message: "Invalid availability value.",
+          });
       }
 
       const property = await Property.findById(req.params.id);
 
       if (!property) {
-        return res.status(404).json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
+        return res
+          .status(404)
+          .json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
       }
-
 
       if (!(await authorizePropertyAccount(req, property))) {
         return res.status(403).json({
-          code: "FORBIDDEN", message: "You cannot update another account's property.",
+          code: "FORBIDDEN",
+          message: "You cannot update another account's property.",
         });
       }
 
       if (req.user.role === "agent" && property.status !== "approved") {
         return res.status(409).json({
           code: "PROPERTY_AVAILABILITY_APPROVAL_REQUIRED",
-          message: "Only approved properties can have their availability changed.",
+          message:
+            "Only approved properties can have their availability changed.",
         });
       }
 
@@ -1696,14 +2295,16 @@ router.patch(
       }
 
       if (
-        (property.propertyCategory === "land" && property.listingType !== "sale") ||
+        (property.propertyCategory === "land" &&
+          property.listingType !== "sale") ||
         (property.propertyCategory === "land" && availability === "rented") ||
         (property.listingType === "sale" && availability === "rented") ||
         (property.listingType === "rent" && availability === "sold")
       ) {
         return res.status(400).json({
           code: "PROPERTY_AVAILABILITY_TRANSITION_INVALID",
-          message: "This availability value is not valid for the property's listing type.",
+          message:
+            "This availability value is not valid for the property's listing type.",
         });
       }
 
@@ -1719,9 +2320,10 @@ router.patch(
           sale: { available: ["sold"], sold: [] },
           rent: { available: ["rented"], rented: ["available"] },
         };
-        const allowedNextValues = allowedAgentTransitions[property.listingType]?.[
-          property.availability
-        ] || [];
+        const allowedNextValues =
+          allowedAgentTransitions[property.listingType]?.[
+            property.availability
+          ] || [];
 
         if (!allowedNextValues.includes(availability)) {
           if (property.availability === "sold") {
@@ -1738,16 +2340,24 @@ router.patch(
         }
       }
 
-      const ownerAccount = req.accountContext?.account || await resolveAccountForProperty(property);
+      const ownerAccount =
+        req.accountContext?.account ||
+        (await resolveAccountForProperty(property));
       let updatedProperty;
 
       if (ownerAccount) {
         updatedProperty = await withAccountTransaction(
           ownerAccount._id,
           async ({ session }) => {
-            const freshProperty = await Property.findById(property._id).session(session);
+            const freshProperty = await Property.findById(property._id).session(
+              session,
+            );
             if (!freshProperty) {
-              throw new PropertyAccessError("PROPERTY_NOT_FOUND", "Property not found.", 404);
+              throw new PropertyAccessError(
+                "PROPERTY_NOT_FOUND",
+                "Property not found.",
+                404,
+              );
             }
             if (req.user.role === "agent") {
               if (freshProperty.status !== "approved") {
@@ -1757,7 +2367,10 @@ router.patch(
                   409,
                 );
               }
-              if (freshProperty.availability === "sold" && availability !== "sold") {
+              if (
+                freshProperty.availability === "sold" &&
+                availability !== "sold"
+              ) {
                 throw new PropertyAccessError(
                   "PROPERTY_AVAILABILITY_SOLD_TERMINAL",
                   "Sold properties cannot be reopened by an agent.",
@@ -1802,47 +2415,108 @@ router.get(
       const page = Number(req.query.page ?? 1);
       const limit = Number(req.query.limit ?? 20);
       const { status, search } = req.query;
-      if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Page must be positive and limit must be between 1 and 100." });
+      if (
+        !Number.isInteger(page) ||
+        page < 1 ||
+        !Number.isInteger(limit) ||
+        limit < 1 ||
+        limit > 100
+      ) {
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message:
+              "Page must be positive and limit must be between 1 and 100.",
+          });
       }
       if (status && !ALLOWED_STATUSES.includes(status)) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid property status filter." });
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message: "Invalid property status filter.",
+          });
       }
-      if (search !== undefined && (typeof search !== "string" || search.length > 100)) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Search must be 100 characters or fewer." });
+      if (
+        search !== undefined &&
+        (typeof search !== "string" || search.length > 100)
+      ) {
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message: "Search must be 100 characters or fewer.",
+          });
       }
       const filter = {};
       if (status) filter.status = status;
       if (search?.trim()) {
         const safe = escapeRegex(search.trim());
         const searchPattern = mongoose.trusted({ $regex: safe, $options: "i" });
-        const matchingAgents = await User.find({ name: searchPattern }).distinct("_id");
-        filter.$and = [{ $or: [
-          { title: searchPattern },
-          { "location.district": searchPattern },
-          { agent: mongoose.trusted({ $in: matchingAgents }) },
-        ] }];
+        const matchingAgents = await User.find({
+          name: searchPattern,
+        }).distinct("_id");
+        filter.$and = [
+          {
+            $or: [
+              { title: searchPattern },
+              { "location.district": searchPattern },
+              { agent: mongoose.trusted({ $in: matchingAgents }) },
+            ],
+          },
+        ];
       }
-      const [properties, total, summaryRows] = await Promise.all([Property.find(filter)
-        .populate("agent", "name email phone")
-        .sort({ createdAt: -1, _id: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit).lean(), Property.countDocuments(filter), Property.aggregate([
-          { $group: {
-            ...propertyPriceSummaryGroup,
-            pendingCount: { $sum: { $cond: [{ $eq: ["$status", "pending"] }, 1, 0] } },
-            approvedCount: { $sum: { $cond: [{ $eq: ["$status", "approved"] }, 1, 0] } },
-            houses: { $sum: { $cond: [{ $eq: ["$propertyCategory", "house"] }, 1, 0] } },
-            lands: { $sum: { $cond: [{ $eq: ["$propertyCategory", "land"] }, 1, 0] } },
-            apartments: { $sum: { $cond: [{ $eq: ["$propertyCategory", "apartment"] }, 1, 0] } },
-            rent: { $sum: { $cond: [{ $eq: ["$listingType", "rent"] }, 1, 0] } },
-            sale: { $sum: { $cond: [{ $eq: ["$listingType", "sale"] }, 1, 0] } },
-          } },
-        ])]);
+      const [properties, total, summaryRows] = await Promise.all([
+        Property.find(filter)
+          .populate("agent", "name email phone")
+          .sort({ createdAt: -1, _id: -1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .lean(),
+        Property.countDocuments(filter),
+        Property.aggregate([
+          {
+            $group: {
+              ...propertyPriceSummaryGroup,
+              pendingCount: {
+                $sum: { $cond: [{ $eq: ["$status", "pending"] }, 1, 0] },
+              },
+              approvedCount: {
+                $sum: { $cond: [{ $eq: ["$status", "approved"] }, 1, 0] },
+              },
+              houses: {
+                $sum: {
+                  $cond: [{ $eq: ["$propertyCategory", "house"] }, 1, 0],
+                },
+              },
+              lands: {
+                $sum: { $cond: [{ $eq: ["$propertyCategory", "land"] }, 1, 0] },
+              },
+              apartments: {
+                $sum: {
+                  $cond: [{ $eq: ["$propertyCategory", "apartment"] }, 1, 0],
+                },
+              },
+              rent: {
+                $sum: { $cond: [{ $eq: ["$listingType", "rent"] }, 1, 0] },
+              },
+              sale: {
+                $sum: { $cond: [{ $eq: ["$listingType", "sale"] }, 1, 0] },
+              },
+            },
+          },
+        ]),
+      ]);
 
       return res.json({
         properties,
-        pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
         summary: summaryRows[0] || {
           totalProperties: 0,
           totalPropertiesPrice: 0,
@@ -1872,13 +2546,23 @@ router.patch(
   async (req, res, next) => {
     try {
       if (!validateObjectId(req.params.id)) {
-        return res.status(400).json({ code: "INVALID_PROPERTY_ID", message: "Invalid property ID." });
+        return res
+          .status(400)
+          .json({
+            code: "INVALID_PROPERTY_ID",
+            message: "Invalid property ID.",
+          });
       }
 
       const { status, rejectionReason } = req.body;
 
       if (!ALLOWED_STATUSES.includes(status)) {
-        return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid moderation status." });
+        return res
+          .status(400)
+          .json({
+            code: "VALIDATION_ERROR",
+            message: "Invalid moderation status.",
+          });
       }
 
       if (status === "rejected") {
@@ -1888,7 +2572,8 @@ router.patch(
           rejectionReason.trim().length > 1000
         ) {
           return res.status(400).json({
-            code: "VALIDATION_ERROR", message:
+            code: "VALIDATION_ERROR",
+            message:
               "Rejection reason must contain between 5 and 1000 characters.",
           });
         }
@@ -1897,9 +2582,10 @@ router.patch(
       const property = await Property.findById(req.params.id);
 
       if (!property) {
-        return res.status(404).json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
+        return res
+          .status(404)
+          .json({ code: "PROPERTY_NOT_FOUND", message: "Property not found." });
       }
-
 
       const ownerAccount = await resolveAccountForProperty(property);
       let updatedProperty;
@@ -1917,9 +2603,15 @@ router.patch(
         updatedProperty = await withAccountTransaction(
           ownerAccount._id,
           async ({ session }) => {
-            const freshProperty = await Property.findById(property._id).session(session);
+            const freshProperty = await Property.findById(property._id).session(
+              session,
+            );
             if (!freshProperty) {
-              throw new PropertyAccessError("PROPERTY_NOT_FOUND", "Property not found.", 404);
+              throw new PropertyAccessError(
+                "PROPERTY_NOT_FOUND",
+                "Property not found.",
+                404,
+              );
             }
             applyModerationFields(freshProperty);
             await freshProperty.save({ session });
