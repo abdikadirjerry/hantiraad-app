@@ -76,3 +76,6 @@ manualPaymentSchema.pre("deleteOne", { document: true, query: false }, function 
     code: "MANUAL_FINANCE_MUTATION_BLOCKED",
   });
 });
+manualPaymentSchema.pre("bulkWrite", function rejectPaymentBulkWrite() {
+  throw new Error("Manual payment bulk writes are disabled; use validated finance transactions.");
+});
