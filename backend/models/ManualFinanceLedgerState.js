@@ -19,3 +19,4 @@ const manualFinanceLedgerStateSchema = new mongoose.Schema({
 
 manualFinanceLedgerStateSchema.index({ key: 1 }, { unique: true, name: "manual_finance_ledger_key_unique" });
 
+module.exports = mongoose.model("ManualFinanceLedgerState", manualFinanceLedgerStateSchema);
