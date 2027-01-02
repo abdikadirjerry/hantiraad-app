@@ -69,3 +69,8 @@ cloudinaryCleanupSchema.pre("validate", function validateCleanupJob() {
     );
   }
 });
+
+cloudinaryCleanupSchema.index({
+  nextAttemptAt: 1,
+  lockedUntil: 1,
+});
