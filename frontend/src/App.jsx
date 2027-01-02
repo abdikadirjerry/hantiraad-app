@@ -7,7 +7,7 @@ import { LanguageProvider } from "./context/LanguageContext";
 import { useAuth } from "./context/useAuth";
 import { useLanguage } from "./context/useLanguage";
 
-import Navbar from "./components/Navbar";
+import Navbar from "./components/Navbar"; 
 import Footer from "./components/Footer";
 
 const Home = lazy(() => import("./pages/Home"));
