@@ -42,3 +42,19 @@ const cloudinaryCleanupSchema = new mongoose.Schema(
       default: Date.now,
       index: true,
     },
+
+       lockedUntil: {
+      type: Date,
+      default: null,
+    },
+
+    lastError: {
+      type: String,
+      default: "",
+      maxlength: 2000,
+    },
+  },
+  {
+    timestamps: true,
+  },
+);
