@@ -53,6 +53,7 @@ export async function acceptAgencyInvitation(invitationId) {
   return data;
 }
 
+
 export async function revokeAgencyInvitation(accountId, invitationId) {
   const { data } = await API.delete(
     `/agency/invitations/${encodeURIComponent(invitationId)}`,
