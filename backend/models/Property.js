@@ -243,3 +243,29 @@ propertySchema.pre("validate", function () {
     this.rejectionReason = "";
   }
 });
+
+// Common public listing query.
+propertySchema.index({
+  status: 1,
+  availability: 1,
+  createdAt: -1,
+});
+
+// Common filtering combinations.
+propertySchema.index({
+  status: 1,
+  availability: 1,
+  propertyCategory: 1,
+  listingType: 1,
+  price: 1,
+});
+
+// Agent dashboard query.
+propertySchema.index({
+  agent: 1,
+  createdAt: -1,
+});
+
+propertySchema.index({ accountId: 1, status: 1, availability: 1, createdAt: 1, _id: 1 });
+
+module.exports = mongoose.model("Property", propertySchema);
