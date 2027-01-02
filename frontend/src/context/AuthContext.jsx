@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import API, { AUTH_UNAUTHORIZED_EVENT } from "../api/axios"; 
 import { runStartupSessionSync } from "../utils/authSession.js";
-import { AuthContext } from "./auth-context";
+import { AuthContext } from "./auth-context"; 
 
 function getStoredUser() {
   try {
