@@ -7,7 +7,8 @@ const protect = async (req, res, next) => {
 
     if (!authorization || !authorization.startsWith("Bearer ")) {
       return res.status(401).json({
-        code: "TOKEN_INVALID", message: "Authentication required. Please log in.",
+        code: "TOKEN_INVALID",
+        message: "Authentication required. Please log in.",
       });
     }
 
@@ -15,7 +16,8 @@ const protect = async (req, res, next) => {
 
     if (!token) {
       return res.status(401).json({
-        code: "TOKEN_INVALID", message: "Authentication token is missing.",
+        code: "TOKEN_INVALID",
+        message: "Authentication token is missing.",
       });
     }
 
@@ -27,13 +29,15 @@ const protect = async (req, res, next) => {
 
     if (!user) {
       return res.status(401).json({
-        code: "TOKEN_INVALID", message: "This account no longer exists. Please log in again.",
+        code: "TOKEN_INVALID",
+        message: "This account no longer exists. Please log in again.",
       });
     }
 
     if (!user.isActive) {
       return res.status(403).json({
-        code: "TOKEN_INVALID", message: "Your account has been deactivated.",
+        code: "TOKEN_INVALID",
+        message: "Your account has been deactivated.",
       });
     }
 
@@ -43,7 +47,8 @@ const protect = async (req, res, next) => {
 
     if (tokenVersion !== currentTokenVersion) {
       return res.status(401).json({
-        code: "TOKEN_INVALID", message: "Your session is no longer valid. Please log in again.",
+        code: "TOKEN_INVALID",
+        message: "Your session is no longer valid. Please log in again.",
       });
     }
 
@@ -57,7 +62,8 @@ const protect = async (req, res, next) => {
       error.name === "TokenExpiredError"
     ) {
       return res.status(401).json({
-        code: "TOKEN_INVALID", message: "Invalid or expired authentication token.",
+        code: "TOKEN_INVALID",
+        message: "Invalid or expired authentication token.",
       });
     }
 
@@ -69,13 +75,15 @@ const authorize = (...roles) => {
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({
-        code: "AUTH_REQUIRED", message: "Authentication required.",
+        code: "AUTH_REQUIRED",
+        message: "Authentication required.",
       });
     }
 
     if (!roles.includes(req.user.role)) {
       return res.status(403).json({
-        code: "FORBIDDEN", message: "You do not have permission to access this resource.",
+        code: "FORBIDDEN",
+        message: "You do not have permission to access this resource.",
       });
     }
 
