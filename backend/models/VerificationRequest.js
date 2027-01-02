@@ -12,3 +12,5 @@ const verificationRequestSchema = new mongoose.Schema({
 verificationRequestSchema.index({ userId: 1, createdAt: -1 });
 verificationRequestSchema.index({ status: 1, createdAt: 1 });
 verificationRequestSchema.index({ userId: 1 }, { unique: true, partialFilterExpression: { status: "pending" } });
+
+module.exports = mongoose.model("VerificationRequest", verificationRequestSchema);
