@@ -8,7 +8,7 @@ const cloudinaryCleanupSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
-      publicIds: {
+    publicIds: {
       type: [String],
       required: true,
       validate: {
@@ -19,13 +19,13 @@ const cloudinaryCleanupSchema = new mongoose.Schema(
         message: "At least one valid Cloudinary public ID is required.",
       },
     },
-       resourceType: {
+    resourceType: {
       type: String,
       enum: ["image", "raw", "video"],
       default: "image",
     },
 
-     deleteOnlyIfPropertyMissing: {
+    deleteOnlyIfPropertyMissing: {
       type: Boolean,
       default: true,
     },
@@ -36,14 +36,13 @@ const cloudinaryCleanupSchema = new mongoose.Schema(
       min: 0,
     },
 
-    
     nextAttemptAt: {
       type: Date,
       default: Date.now,
       index: true,
     },
 
-       lockedUntil: {
+    lockedUntil: {
       type: Date,
       default: null,
     },
