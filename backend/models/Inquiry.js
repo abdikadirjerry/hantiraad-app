@@ -8,33 +8,33 @@ const inquirySchema = new mongoose.Schema(
       required: true,
     },
 
-     user: {
+    user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
 
-     agent: {
+    agent: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
 
-     message: {
+    message: {
       type: String,
       required: true,
       trim: true,
       maxlength: 1000,
     },
 
-     phone: {
+    phone: {
       type: String,
       required: true,
       trim: true,
       maxlength: 20,
     },
 
-      status: {
+    status: {
       type: String,
       enum: ["pending", "contacted", "closed"],
       default: "pending",
