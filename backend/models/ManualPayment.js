@@ -79,3 +79,9 @@ manualPaymentSchema.pre("deleteOne", { document: true, query: false }, function 
 manualPaymentSchema.pre("bulkWrite", function rejectPaymentBulkWrite() {
   throw new Error("Manual payment bulk writes are disabled; use validated finance transactions.");
 });
+
+const ManualPayment = mongoose.model("ManualPayment", manualPaymentSchema);
+require("../utils/protectManualFinanceMutations")(ManualPayment);
+
+// Raw collection/native-driver calls bypass Mongoose guards. Production finance routes do not use them.
+module.exports = ManualPayment;
