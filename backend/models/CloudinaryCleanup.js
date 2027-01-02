@@ -74,3 +74,5 @@ cloudinaryCleanupSchema.index({
   nextAttemptAt: 1,
   lockedUntil: 1,
 });
+
+module.exports = mongoose.model("CloudinaryCleanup", cloudinaryCleanupSchema);
