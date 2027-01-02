@@ -26,3 +26,10 @@ const inquirySchema = new mongoose.Schema(
       trim: true,
       maxlength: 1000,
     },
+
+     phone: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 20,
+    },
