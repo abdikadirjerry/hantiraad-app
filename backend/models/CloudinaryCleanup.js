@@ -35,3 +35,10 @@ const cloudinaryCleanupSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+
+    
+    nextAttemptAt: {
+      type: Date,
+      default: Date.now,
+      index: true,
+    },
