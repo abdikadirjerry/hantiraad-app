@@ -9,3 +9,5 @@ const agentAccountSchema = new mongoose.Schema({
 
 agentAccountSchema.index({ ownerUserId: 1, type: 1 }, { unique: true, partialFilterExpression: { type: "personal" } });
 agentAccountSchema.index({ ownerUserId: 1 });
+
+module.exports = mongoose.model("AgentAccount", agentAccountSchema);
