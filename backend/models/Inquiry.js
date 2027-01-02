@@ -47,3 +47,5 @@ const inquirySchema = new mongoose.Schema(
 inquirySchema.index({ agent: 1, createdAt: -1 });
 inquirySchema.index({ user: 1, createdAt: -1 });
 inquirySchema.index({ createdAt: -1 });
+
+module.exports = mongoose.model("Inquiry", inquirySchema);
