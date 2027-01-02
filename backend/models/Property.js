@@ -93,3 +93,33 @@ const propertySchema = new mongoose.Schema(
         max: 100,
         default: 0,
       },
+
+      areaSize: {
+        type: String,
+        trim: true,
+        maxlength: 100,
+        default: "",
+      },
+    },
+
+    // Public image URLs consumed by the existing frontend.
+    images: {
+      type: [
+        {
+          type: String,
+          trim: true,
+        },
+      ],
+      validate: [
+        {
+          validator: (images) => Array.isArray(images) && images.length <= 10,
+          message: "A property cannot have more than 10 images.",
+        },
+        {
+          validator: (images) =>
+            Array.isArray(images) && images.every(isValidImageUrl),
+          message: "Property image URLs must use HTTPS.",
+        },
+      ],
+      default: [],
+    },
