@@ -18,3 +18,5 @@ const DATABASE_OPTIONS = Object.freeze({
     ? { mongodbLogComponentSeverities: { command: "off" } }
     : {}),
 });
+module.exports = connectDB;
+module.exports.DATABASE_OPTIONS = DATABASE_OPTIONS;
