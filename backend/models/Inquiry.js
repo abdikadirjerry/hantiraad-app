@@ -19,3 +19,10 @@ const inquirySchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+
+     message: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 1000,
+    },
