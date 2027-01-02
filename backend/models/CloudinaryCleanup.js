@@ -19,3 +19,8 @@ const cloudinaryCleanupSchema = new mongoose.Schema(
         message: "At least one valid Cloudinary public ID is required.",
       },
     },
+       resourceType: {
+      type: String,
+      enum: ["image", "raw", "video"],
+      default: "image",
+    },
