@@ -56,3 +56,25 @@ const propertySchema = new mongoose.Schema(
       },
       required: true,
     },
+
+      location: {
+      district: {
+        type: String,
+        required: [true, "Property district is required."],
+        trim: true,
+        minlength: 2,
+        maxlength: 100,
+      },
+
+      landmark: {
+        type: String,
+        trim: true,
+        maxlength: 200,
+        default: "",
+      },
+
+      coordinates: {
+        latitude: { type: Number, min: -90, max: 90 },
+        longitude: { type: Number, min: -180, max: 180 },
+      },
+    },
