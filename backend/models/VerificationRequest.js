@@ -9,3 +9,6 @@ const verificationRequestSchema = new mongoose.Schema({
   reason: { type: String, trim: true, maxlength: 1000, default: "" },
 }, { timestamps: true });
 
+verificationRequestSchema.index({ userId: 1, createdAt: -1 });
+verificationRequestSchema.index({ status: 1, createdAt: 1 });
+verificationRequestSchema.index({ userId: 1 }, { unique: true, partialFilterExpression: { status: "pending" } });
