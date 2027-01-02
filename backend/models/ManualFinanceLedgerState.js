@@ -16,3 +16,6 @@ const manualFinanceLedgerStateSchema = new mongoose.Schema({
     },
   },
 }, { timestamps: true });
+
+manualFinanceLedgerStateSchema.index({ key: 1 }, { unique: true, name: "manual_finance_ledger_key_unique" });
+
