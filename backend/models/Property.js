@@ -123,3 +123,35 @@ const propertySchema = new mongoose.Schema(
       ],
       default: [],
     },
+// Cloudinary identifiers used for secure asset cleanup.
+    // Kept separate to preserve the existing images URL structure.
+    imagePublicIds: {
+      type: [
+        {
+          type: String,
+          trim: true,
+        },
+      ],
+      validate: {
+        validator: (publicIds) => publicIds.length <= 10,
+        message: "A property cannot have more than 10 image public IDs.",
+      },
+      default: [],
+    },
+
+    // Private authenticated raw assets. Storage identifiers are never selected
+    // by default and public property routes explicitly exclude this field.
+    documents: {
+      type: [{
+        documentId: { type: String, required: true, trim: true },
+        storageId: { type: String, required: true, trim: true, select: false },
+        filename: { type: String, required: true, trim: true, maxlength: 180 },
+        mimeType: { type: String, enum: ["application/pdf", "image/jpeg", "image/png"], required: true },
+        size: { type: Number, min: 1, max: 10 * 1024 * 1024, required: true },
+      }],
+      validate: {
+        validator: (documents) => Array.isArray(documents) && documents.length <= 5,
+        message: "A property cannot have more than 5 documents.",
+      },
+      default: [],
+    },
