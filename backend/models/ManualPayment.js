@@ -56,3 +56,9 @@ manualPaymentSchema.pre("validate", function validateStatusMetadata() {
     if (hasVerification) this.invalidate("verifiedBy", "Rejected payments cannot have verification metadata.");
   }
 });
+
+manualPaymentSchema.pre("save", function requirePaymentValidation(options) {
+  if (options?.validateBeforeSave === false) {
+    throw new Error("Manual payment saves must run status metadata validation.");
+  }
+});
