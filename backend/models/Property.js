@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const { isValidImageUrl } = require("../utils/validators");
@@ -8,7 +7,11 @@ const propertyVideoSchema = new mongoose.Schema(
     videoId: { type: String, required: true, trim: true },
     storageId: { type: String, required: true, trim: true, select: false },
     filename: { type: String, required: true, trim: true, maxlength: 180 },
-    mimeType: { type: String, enum: ["video/mp4", "video/quicktime"], required: true },
+    mimeType: {
+      type: String,
+      enum: ["video/mp4", "video/quicktime"],
+      required: true,
+    },
     size: { type: Number, min: 1, max: 50 * 1024 * 1024, required: true },
   },
   { _id: false },
@@ -24,7 +27,7 @@ const propertySchema = new mongoose.Schema(
       maxlength: 120,
     },
 
-     description: {
+    description: {
       type: String,
       required: [true, "Property description is required."],
       trim: true,
@@ -39,7 +42,7 @@ const propertySchema = new mongoose.Schema(
       max: [100000000000, "Price is too large."],
     },
 
-     listingType: {
+    listingType: {
       type: String,
       enum: {
         values: ["rent", "sale"],
@@ -57,7 +60,7 @@ const propertySchema = new mongoose.Schema(
       required: true,
     },
 
-      location: {
+    location: {
       district: {
         type: String,
         required: [true, "Property district is required."],
@@ -79,7 +82,7 @@ const propertySchema = new mongoose.Schema(
       },
     },
 
-      specifications: {
+    specifications: {
       bedrooms: {
         type: Number,
         min: 0,
@@ -123,7 +126,7 @@ const propertySchema = new mongoose.Schema(
       ],
       default: [],
     },
-// Cloudinary identifiers used for secure asset cleanup.
+    // Cloudinary identifiers used for secure asset cleanup.
     // Kept separate to preserve the existing images URL structure.
     imagePublicIds: {
       type: [
@@ -142,15 +145,32 @@ const propertySchema = new mongoose.Schema(
     // Private authenticated raw assets. Storage identifiers are never selected
     // by default and public property routes explicitly exclude this field.
     documents: {
-      type: [{
-        documentId: { type: String, required: true, trim: true },
-        storageId: { type: String, required: true, trim: true, select: false },
-        filename: { type: String, required: true, trim: true, maxlength: 180 },
-        mimeType: { type: String, enum: ["application/pdf", "image/jpeg", "image/png"], required: true },
-        size: { type: Number, min: 1, max: 10 * 1024 * 1024, required: true },
-      }],
+      type: [
+        {
+          documentId: { type: String, required: true, trim: true },
+          storageId: {
+            type: String,
+            required: true,
+            trim: true,
+            select: false,
+          },
+          filename: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 180,
+          },
+          mimeType: {
+            type: String,
+            enum: ["application/pdf", "image/jpeg", "image/png"],
+            required: true,
+          },
+          size: { type: Number, min: 1, max: 10 * 1024 * 1024, required: true },
+        },
+      ],
       validate: {
-        validator: (documents) => Array.isArray(documents) && documents.length <= 5,
+        validator: (documents) =>
+          Array.isArray(documents) && documents.length <= 5,
         message: "A property cannot have more than 5 documents.",
       },
       default: [],
@@ -163,7 +183,12 @@ const propertySchema = new mongoose.Schema(
     },
 
     // Account ownership is separate from the public contact in agent.
-    accountId: { type: mongoose.Schema.Types.ObjectId, ref: "AgentAccount", default: undefined, index: true },
+    accountId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AgentAccount",
+      default: undefined,
+      index: true,
+    },
 
     agent: {
       type: mongoose.Schema.Types.ObjectId,
@@ -266,6 +291,12 @@ propertySchema.index({
   createdAt: -1,
 });
 
-propertySchema.index({ accountId: 1, status: 1, availability: 1, createdAt: 1, _id: 1 });
+propertySchema.index({
+  accountId: 1,
+  status: 1,
+  availability: 1,
+  createdAt: 1,
+  _id: 1,
+});
 
 module.exports = mongoose.model("Property", propertySchema);
