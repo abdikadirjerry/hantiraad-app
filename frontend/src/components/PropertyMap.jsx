@@ -7,9 +7,9 @@ import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
 import { getMapViewport, isValidCoordinates } from "../utils/propertyCoordinates.js";
 
 const markerIcon = L.icon({
-  iconUrl: markerIconUrl,
+  iconUrl: markerIconUrl, 
   iconRetinaUrl: markerIcon2xUrl,
-  shadowUrl: markerShadowUrl,
+  shadowUrl: markerShadowUrl, 
   iconSize: [25, 41],
   iconAnchor: [12, 41],
   popupAnchor: [1, -34],
