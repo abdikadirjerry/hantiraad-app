@@ -78,3 +78,18 @@ const propertySchema = new mongoose.Schema(
         longitude: { type: Number, min: -180, max: 180 },
       },
     },
+
+      specifications: {
+      bedrooms: {
+        type: Number,
+        min: 0,
+        max: 100,
+        default: 0,
+      },
+
+      bathrooms: {
+        type: Number,
+        min: 0,
+        max: 100,
+        default: 0,
+      },
