@@ -44,3 +44,9 @@ const propertyUpload = multer({
     return callback(null, true);
   },
 });
+
+module.exports = {
+  cloudinary,
+  upload,
+  propertyUpload,
+};
