@@ -269,7 +269,7 @@ export default function Navbar() {
             menuOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
-          <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-5">
+             <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-5">
             <Link to="/" onClick={() => setMenuOpen(false)} className="shrink-0">
               <img
                 src="/hantiraad-bg-white-logo.svg"
@@ -287,6 +287,7 @@ export default function Navbar() {
               <X className="h-5 w-5" />
             </button>
           </div>
+       
 
           <nav aria-label={menuLabel} className="flex-1 overflow-y-auto p-4">
             <div className="space-y-1">
