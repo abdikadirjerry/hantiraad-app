@@ -488,6 +488,7 @@ export default function MyInquiries() {
                           {status.label}
                         </span>
 
+                        
                         <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
                           <CalendarDays className="h-3.5 w-3.5" />
                           {formatDate(inquiry.createdAt)}
