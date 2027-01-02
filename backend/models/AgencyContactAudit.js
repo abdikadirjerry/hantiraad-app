@@ -12,3 +12,5 @@ agencyContactAuditSchema.index({ propertyId: 1, createdAt: -1 });
 for (const op of ["updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "deleteOne", "deleteMany", "findOneAndDelete"]) {
   agencyContactAuditSchema.pre(op, function rejectAuditMutation() { throw new Error("Agency contact audit is append-only."); });
 }
+
+module.exports = mongoose.model("AgencyContactAudit", agencyContactAuditSchema);
