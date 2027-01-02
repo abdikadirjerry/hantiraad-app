@@ -27,3 +27,13 @@ manualPaymentAuditEventSchema.pre("deleteOne", { document: true, query: false },
     code: "MANUAL_FINANCE_MUTATION_BLOCKED",
   });
 });
+
+manualPaymentAuditEventSchema.pre("bulkWrite", function rejectAuditBulkWrite() {
+  throw new Error("Manual payment audit events are append-only and cannot be bulk-mutated.");
+});
+
+const ManualPaymentAuditEvent = mongoose.model("ManualPaymentAuditEvent", manualPaymentAuditEventSchema);
+require("../utils/protectManualFinanceMutations")(ManualPaymentAuditEvent);
+
+// Raw collection/native-driver calls bypass Mongoose guards. Production finance routes do not use them.
+module.exports = ManualPaymentAuditEvent;
