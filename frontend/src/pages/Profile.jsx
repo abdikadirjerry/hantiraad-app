@@ -565,21 +565,13 @@ export default function Profile() {
                     {tr("Lambarka telefoonka", "Phone Number")}
                   </label>
 
-                  <div className="relative">
-                    <Phone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
 
-                    <input
-                      id="profile-phone"
-                      type="tel"
-                      name="phone"
-                      value={profile.phone}
-                      onChange={handleProfileChange}
-                      maxLength={20}
-                      autoComplete="tel"
-                      required
-                      className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-brand-navy outline-none transition hover:border-slate-300 focus:border-brand-gold focus:ring-4 focus:ring-brand-gold/15"
-                    />
-                  </div>
+                  
+                        <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                          <CalendarDays className="h-3.5 w-3.5" />
+                          {formatDate(inquiry.createdAt)}
+                        </span>
+                      </div>
                 </div>
 
                 <div className="border-t border-slate-100 pt-5">
